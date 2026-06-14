@@ -1,0 +1,1671 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GLUCO-WATCH (GW-POCT) - Solusi Pemantauan Biomarker Non-Invasif Daerah 3T</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        cloud: {
+                            50: '#f0f7ff',
+                            100: '#e0effe',
+                            200: '#bde0fe',
+                            300: '#90caf9',
+                            400: '#64b5f6',
+                            500: '#3b82f6',
+                            600: '#2563eb',
+                            700: '#1d4ed8',
+                            800: '#1e40af',
+                            900: '#0f172a',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap');
+        
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background-color: #0b111e;
+            color: #f1f5f9;
+        }
+
+        .glow-blue {
+            box-shadow: 0 0 25px rgba(59, 130, 246, 0.3);
+        }
+        .glow-green {
+            box-shadow: 0 0 25px rgba(16, 185, 129, 0.3);
+        }
+        .glow-red {
+            box-shadow: 0 0 25px rgba(239, 68, 68, 0.45);
+        }
+        .glow-orange {
+            box-shadow: 0 0 25px rgba(245, 158, 11, 0.35);
+        }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #0f172a;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #3b82f6;
+            border-radius: 3px;
+        }
+        
+        @keyframes pulse-soft {
+            0%, 100% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.85; transform: scale(0.985); }
+        }
+        .pulse-soft {
+            animation: pulse-soft 3.5s infinite ease-in-out;
+        }
+
+        .glass-watch {
+            background: radial-gradient(circle at 50% 0%, rgba(255,255,255,0.18), rgba(255,255,255,0));
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col justify-between overflow-x-hidden">
+
+    <!-- TOP HEADER / NAVIGATION -->
+    <header class="border-b border-cloud-800/50 bg-cloud-950/90 backdrop-blur-md sticky top-0 z-40 px-4 py-3 lg:px-8">
+        <div class="max-w-7xl mx-auto flex flex-col sm:flex-row justify-between items-center gap-4">
+            <!-- Brand & Tagline -->
+            <div class="flex items-center gap-3">
+                <div class="p-2.5 bg-gradient-to-br from-cloud-400 to-cloud-600 rounded-xl text-white shadow-lg glow-blue">
+                    <i data-lucide="activity" class="w-6 h-6 animate-pulse"></i>
+                </div>
+                <div>
+                    <div class="flex items-center gap-2">
+                        <h1 class="text-xl font-extrabold tracking-wider text-transparent bg-clip-text bg-gradient-to-r from-cloud-100 via-cloud-300 to-cloud-500">
+                            GLUCO-WATCH
+                        </h1>
+                        <span class="text-xs bg-cloud-500/20 text-cloud-300 border border-cloud-500/30 px-2 py-0.5 rounded-full font-semibold">
+                            GW-POCT
+                        </span>
+                        <span class="text-[10px] bg-emerald-500/10 text-emerald-400 border border-emerald-500/25 px-2 py-0.5 rounded-full">
+                            Edisi Khusus 3T
+                        </span>
+                    </div>
+                    <p class="text-[10px] sm:text-xs text-cloud-400">Pemberantasan Ketimpangan Faskes DMT2 Daerah Terpencil & Kepulauan</p>
+                </div>
+            </div>
+
+            <!-- Global Status Badge with SMS/Satellite Status -->
+            <div class="flex items-center gap-3 flex-wrap justify-center">
+                <!-- Audio Status Indicator -->
+                <div id="audio-status" class="flex items-center gap-2 bg-slate-900/90 border border-yellow-500/30 px-3 py-1.5 rounded-xl text-xs text-yellow-400 cursor-pointer hover:bg-slate-850" onclick="initAudioContext()">
+                    <i data-lucide="volume-x" id="audio-status-icon" class="w-4 h-4 text-yellow-500"></i>
+                    <span id="audio-status-text">Klik Aktifkan Suara Klinis</span>
+                </div>
+                <div class="flex items-center gap-2 bg-slate-900/90 border border-emerald-500/30 px-3 py-1.5 rounded-xl text-xs text-emerald-400">
+                    <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-ping"></span>
+                    <span>Sinyal LoRa/Satelit: <strong>Siaga</strong></span>
+                </div>
+                <div class="flex items-center gap-2 bg-slate-900/90 border border-cloud-500/30 px-3 py-1.5 rounded-xl text-xs text-cloud-300">
+                    <i data-lucide="sun" class="w-4 h-4 text-amber-400 animate-spin" style="animation-duration: 8s;"></i>
+                    <span id="header-solar-status">Solar Charging: Standby</span>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- MAIN PLATFORM CONTENT -->
+    <main class="max-w-7xl w-full mx-auto p-4 lg:p-8 flex-grow grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8">
+        
+        <!-- LEFT COLUMN: DEVICE SIMULATOR & PARAMETERS CONTROL (5 Cols) -->
+        <section class="lg:col-span-5 flex flex-col gap-6">
+            
+            <!-- VIRTUAL SMARTWATCH DECORATIVE SIMULATOR -->
+            <div class="bg-gradient-to-b from-slate-900 to-cloud-950 border border-cloud-800/40 rounded-3xl p-6 shadow-2xl relative overflow-hidden flex flex-col items-center justify-center">
+                <!-- Decorative Glow background -->
+                <div class="absolute -top-12 -right-12 w-48 h-48 bg-cloud-500/10 rounded-full blur-3xl pointer-events-none"></div>
+                <div class="absolute -bottom-12 -left-12 w-48 h-48 bg-emerald-500/5 rounded-full blur-3xl pointer-events-none"></div>
+
+                <div class="text-center mb-3">
+                    <h2 class="text-xs font-semibold tracking-wider text-cloud-400 uppercase">Simulasi Wearable Pasien</h2>
+                    <p class="text-xs text-slate-400">Pasien Hack / Aktif: <strong class="text-white animate-pulse" id="watch-patient-name">Titus</strong> (Kab. Alor, NTT)</p>
+                </div>
+
+                <!-- Smartwatch Body -->
+                <div id="watch-body" class="relative w-64 h-64 sm:w-72 sm:h-72 bg-gradient-to-br from-slate-800 to-black rounded-[4rem] p-4 shadow-2xl border-4 border-slate-700/80 flex items-center justify-center glow-blue pulse-soft transition-all duration-500">
+                    
+                    <!-- Watch Strap Top -->
+                    <div class="absolute -top-12 left-1/2 -translate-x-1/2 w-32 h-12 bg-gradient-to-b from-slate-900 to-slate-800 rounded-t-xl opacity-80 border-t border-slate-700"></div>
+                    <!-- Watch Strap Bottom -->
+                    <div class="absolute -bottom-12 left-1/2 -translate-x-1/2 w-32 h-12 bg-gradient-to-t from-slate-900 to-slate-800 rounded-b-xl opacity-80 border-b border-slate-700"></div>
+
+                    <!-- Watch Screen -->
+                    <div id="watch-screen" class="w-full h-full bg-slate-950 rounded-[3rem] p-5 flex flex-col justify-between relative overflow-hidden glass-watch border border-slate-800 transition-colors duration-500">
+                        
+                        <!-- Watch Top Info -->
+                        <div class="flex justify-between items-center text-[10px] text-cloud-300 font-medium z-10">
+                            <span id="watch-time">14:43 WITA</span>
+                            <div class="flex items-center gap-1">
+                                <i data-lucide="zap" class="w-2.5 h-2.5 text-yellow-400 fill-yellow-400"></i>
+                                <span class="text-yellow-400 text-[8px] tracking-tight">Iontophoresis</span>
+                            </div>
+                            <div class="flex items-center gap-0.5">
+                                <i data-lucide="battery" id="watch-battery-icon" class="w-3.5 h-3.5 text-emerald-400"></i>
+                                <span id="watch-battery">88%</span>
+                            </div>
+                        </div>
+
+                        <!-- Glukosa Display (Core Feature) -->
+                        <div class="text-center my-auto py-1 z-10">
+                            <span class="text-[9px] uppercase tracking-widest text-cloud-400 font-extrabold">Glukosa Titus</span>
+                            <div class="flex justify-center items-baseline gap-1 mt-0.5">
+                                <span id="watch-glucose" class="text-4xl sm:text-5xl font-extrabold tracking-tight text-transparent bg-clip-text bg-gradient-to-b from-white to-cloud-100">114</span>
+                                <span class="text-xs text-cloud-300 font-medium">mg/dL</span>
+                            </div>
+                            <div id="watch-status-pill" class="inline-block mt-1 px-2.5 py-0.5 bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 text-[9px] font-bold rounded-full">
+                                NORMAL
+                            </div>
+                        </div>
+
+                        <!-- Secondary Biometrics (PPG Sensors Grid) -->
+                        <div class="grid grid-cols-3 gap-1 pt-2 border-t border-slate-800/60 text-center z-10">
+                            <div class="flex flex-col items-center">
+                                <i data-lucide="heart" class="w-3.5 h-3.5 text-red-400 animate-pulse fill-red-400/20"></i>
+                                <span id="watch-hr" class="text-[11px] font-bold text-white mt-0.5">72</span>
+                                <span class="text-[7px] text-slate-400 uppercase">HR (BPM)</span>
+                            </div>
+                            <div class="flex flex-col items-center border-x border-slate-800/60">
+                                <i data-lucide="wind" class="w-3.5 h-3.5 text-cyan-400"></i>
+                                <span id="watch-rr" class="text-[11px] font-bold text-white mt-0.5">16</span>
+                                <span class="text-[7px] text-slate-400 uppercase">RR (x/m)</span>
+                            </div>
+                            <div class="flex flex-col items-center">
+                                <i data-lucide="droplet" class="w-3.5 h-3.5 text-sky-400"></i>
+                                <span id="watch-spo2" class="text-[11px] font-bold text-white mt-0.5">98%</span>
+                                <span class="text-[7px] text-slate-400 uppercase">SpO₂</span>
+                            </div>
+                        </div>
+
+                    </div>
+                </div>
+
+                <!-- REAL-TIME MICROSCOPIC SENSING VISUALIZER (CANVAS) -->
+                <div class="w-full mt-4 bg-slate-950/90 rounded-2xl p-3.5 border border-slate-800 shadow-inner">
+                    <div class="flex justify-between items-center mb-2">
+                        <span class="text-[11px] text-cloud-300 font-bold uppercase flex items-center gap-1.5">
+                            <span class="w-2.5 h-2.5 rounded-full bg-blue-500 animate-ping"></span>
+                            Proses Sensor Transdermal & Optik PPG
+                        </span>
+                        <span class="text-[10px] text-slate-400 font-semibold bg-slate-900 px-2 py-0.5 rounded border border-slate-800">Visualisasi Mikroskopis Kulit</span>
+                    </div>
+                    <!-- Increased height slightly for clarity and high-definition details -->
+                    <canvas id="sensor-canvas" class="w-full h-24 rounded-xl bg-slate-950 border border-slate-850"></canvas>
+                </div>
+            </div>
+
+            <!-- CONTROLLER / SIMULATION TOOL -->
+            <div class="bg-slate-900/60 border border-cloud-800/30 rounded-3xl p-5 shadow-lg flex flex-col gap-4">
+                <div class="flex justify-between items-center border-b border-slate-800/60 pb-3">
+                    <h3 class="text-sm font-bold text-cloud-300 flex items-center gap-2">
+                        <i data-lucide="sliders" class="w-4 h-4 text-cloud-400"></i>
+                        Simulasi Klinis & Lingkungan 3T
+                    </h3>
+                    <span class="text-[10px] bg-blue-500/10 text-cloud-300 border border-blue-500/20 px-2 py-0.5 rounded-md font-medium">Skenario Lapangan</span>
+                </div>
+
+                <!-- Patient Customizer Input -->
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-[10px] text-slate-400 mb-1 uppercase">Nama Pasien</label>
+                        <input type="text" id="patient-name-input" value="Titus" 
+                            class="w-full bg-slate-950 border border-slate-800 rounded-lg px-2 py-1 text-xs text-white focus:border-cloud-500 outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-[10px] text-slate-400 mb-1 uppercase">Lokasi Puskesmas</label>
+                        <select id="patient-loc-input" class="w-full bg-slate-950 border border-slate-800 rounded-lg px-2 py-1 text-xs text-white focus:border-cloud-500 outline-none">
+                            <option value="Kab. Alor, NTT">Kab. Alor (NTT)</option>
+                            <option value="Peg. Bintang, Papua">Peg. Bintang (Papua)</option>
+                            <option value="Kep. Mentawai, Sumatra">Kep. Mentawai (Sumat)</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- Simulation Sliders -->
+                <div class="flex flex-col gap-3">
+                    <!-- Glucose Controller -->
+                    <div>
+                        <div class="flex justify-between text-xs mb-1">
+                            <span class="text-slate-400 flex items-center gap-1">
+                                <i data-lucide="zap" class="w-3 h-3 text-cloud-400"></i>
+                                Gula Darah Transdermal (mg/dL)
+                            </span>
+                            <span id="slide-val-glucose" class="font-bold text-cloud-300">114 mg/dL</span>
+                        </div>
+                        <input type="range" id="sim-glucose" min="50" max="350" value="114" 
+                            class="w-full h-1.5 bg-slate-800 rounded-lg appearance-none cursor-pointer accent-cloud-500">
+                    </div>
+
+                    <!-- Heart Rate Controller -->
+                    <div>
+                        <div class="flex justify-between text-xs mb-1">
+                            <span class="text-slate-400 flex items-center gap-1">
+                                <i data-lucide="heart" class="w-3 h-3 text-red-400"></i>
+                                Heart Rate (BPM)
+                            </span>
+                            <span id="slide-val-hr" class="font-bold text-red-400">72 BPM</span>
+                        </div>
+                        <input type="range" id="sim-hr" min="40" max="180" value="72" 
+                            class="w-full h-1.5 bg-slate-800 rounded-lg appearance-none cursor-pointer accent-red-500">
+                    </div>
+
+                    <!-- Respiratory Rate Controller -->
+                    <div>
+                        <div class="flex justify-between text-xs mb-1">
+                            <span class="text-slate-400 flex items-center gap-1">
+                                <i data-lucide="wind" class="w-3 h-3 text-cyan-400"></i>
+                                Laju Napas (x/menit)
+                            </span>
+                            <span id="slide-val-rr" class="font-bold text-cyan-400">16 x/mnt</span>
+                        </div>
+                        <input type="range" id="sim-rr" min="8" max="40" value="16" 
+                            class="w-full h-1.5 bg-slate-800 rounded-lg appearance-none cursor-pointer accent-cyan-500">
+                    </div>
+
+                    <!-- SpO2 Controller -->
+                    <div>
+                        <div class="flex justify-between text-xs mb-1">
+                            <span class="text-slate-400 flex items-center gap-1">
+                                <i data-lucide="droplet" class="w-3 h-3 text-sky-400"></i>
+                                Saturasi Oksigen (SpO₂ %)
+                            </span>
+                            <span id="slide-val-spo2" class="font-bold text-sky-400">98%</span>
+                        </div>
+                        <input type="range" id="sim-spo2" min="80" max="100" value="98" 
+                            class="w-full h-1.5 bg-slate-800 rounded-lg appearance-none cursor-pointer accent-sky-500">
+                    </div>
+
+                    <!-- Battery Level Controller -->
+                    <div>
+                        <div class="flex justify-between text-xs mb-1">
+                            <span class="text-slate-400 flex items-center gap-1">
+                                <i data-lucide="battery" class="w-3 h-3 text-emerald-400"></i>
+                                Sisa Level Baterai Alat (%)
+                            </span>
+                            <span id="slide-val-battery-ctrl" class="font-bold text-emerald-400">88%</span>
+                        </div>
+                        <input type="range" id="sim-battery" min="5" max="100" value="88" 
+                            class="w-full h-1.5 bg-slate-800 rounded-lg appearance-none cursor-pointer accent-emerald-500">
+                    </div>
+
+                    <!-- Ambient Sunlight Slider for Solar Charging -->
+                    <div>
+                        <div class="flex justify-between text-xs mb-1">
+                            <span class="text-slate-400 flex items-center gap-1">
+                                <i data-lucide="sun" class="w-3 h-3 text-amber-400"></i>
+                                Intensitas Sinar Matahari (UV)
+                            </span>
+                            <span id="slide-val-solar" class="font-bold text-amber-400">Standby (0%)</span>
+                        </div>
+                        <input type="range" id="sim-solar" min="0" max="100" value="0" 
+                            class="w-full h-1.5 bg-slate-800 rounded-lg appearance-none cursor-pointer accent-amber-500">
+                    </div>
+                </div>
+
+                <!-- Simulation Scenarios -->
+                <div class="grid grid-cols-3 gap-2 mt-1">
+                    <button onclick="presetKondisi('normal')" class="py-1.5 px-2 bg-slate-800 hover:bg-slate-700 rounded-lg text-[10px] font-semibold text-slate-300 transition-all border border-slate-700/50">Normal</button>
+                    <button onclick="presetKondisi('hipo')" class="py-1.5 px-2 bg-red-950/40 hover:bg-red-900/40 rounded-lg text-[10px] font-semibold text-red-400 transition-all border border-red-900/50">Kritis Medis</button>
+                    <button onclick="presetKondisi('low-bat')" class="py-1.5 px-2 bg-amber-950/40 hover:bg-amber-900/40 rounded-lg text-[10px] font-semibold text-amber-400 transition-all border border-amber-900/50">Daya Lemah</button>
+                </div>
+            </div>
+        </section>
+
+        <!-- RIGHT COLUMN: ANALYTICAL DASHBOARD (7 Cols) -->
+        <section class="lg:col-span-7 flex flex-col gap-6">
+            
+            <!-- COGNITIVE CLINICAL SUMMARY / AI DIAGNOSIS CARD WITH SPEAK ASSISTANT -->
+            <div id="diagnosis-card" class="bg-gradient-to-r from-emerald-950/30 to-slate-900/60 border border-emerald-500/30 rounded-3xl p-6 shadow-lg transition-all duration-300 relative overflow-hidden">
+                <div class="absolute -top-12 -right-12 w-32 h-32 bg-emerald-500/10 rounded-full blur-2xl"></div>
+                
+                <div class="flex items-start gap-4 flex-col sm:flex-row">
+                    <!-- Left: Icon & Sound Activator -->
+                    <div class="flex flex-col items-center gap-2">
+                        <div id="diagnosis-icon-bg" class="p-3 bg-emerald-500/20 text-emerald-400 rounded-2xl border border-emerald-500/30">
+                            <i data-lucide="brain-circuit" id="diagnosis-icon" class="w-8 h-8"></i>
+                        </div>
+                        <!-- SOUND ASSISTANT BUTTON (Retinopathy Help) -->
+                        <button onclick="playVoiceAssistant()" class="flex items-center gap-1 px-2.5 py-1 bg-cloud-600/30 hover:bg-cloud-600/50 border border-cloud-500/40 rounded-full text-[10px] text-cloud-200 font-bold tracking-tight transition-all shadow-sm">
+                            <i data-lucide="volume-2" class="w-3.5 h-3.5 animate-bounce"></i>
+                            Dengar Suara
+                        </button>
+                    </div>
+
+                    <!-- Right: Diagnosis Texts -->
+                    <div class="flex-grow w-full">
+                        <div class="flex justify-between items-center flex-wrap gap-2">
+                            <span class="text-xs font-semibold tracking-wider text-cloud-300 uppercase">Analisis Diagnostik Edge AI (On-Device)</span>
+                            <span id="diagnostic-time" class="text-[10px] text-slate-400">Baru Saja Diperbarui</span>
+                        </div>
+                        <h3 id="diagnosis-title" class="text-lg font-bold text-emerald-300 mt-1">Sistem Stabil & Kondisi Pasien Aman</h3>
+                        <p id="diagnosis-desc" class="text-xs text-slate-300 mt-2 leading-relaxed">
+                            Fusi data biomarker tidak menunjukkan kecenderungan hipoglikemia nokturnal ataupun hiperglikemia akut. Parameter vital pendukung (Detak Jantung, Laju Napas, SpO₂) berada pada rentang istirahat ideal.
+                        </p>
+
+                        <!-- DYNAMIC PULSING ALARM BANNER -->
+                        <div id="alarm-banner" class="hidden mt-3 p-3 rounded-xl flex items-center gap-2 animate-pulse font-bold text-xs">
+                            <!-- Populated dynamically in evaluateWatchClinicalStatus -->
+                        </div>
+                        
+                        <!-- AI Confidence Score -->
+                        <div class="flex items-center gap-3 mt-4 pt-3 border-t border-slate-800/40">
+                            <div class="flex-1 bg-slate-950 rounded-full h-1.5 overflow-hidden">
+                                <div id="diagnosis-bar" class="bg-emerald-500 h-full transition-all duration-500" style="width: 96.4%"></div>
+                            </div>
+                            <span class="text-[10px] text-slate-400 whitespace-nowrap">Akurasi Prediktif FL: <strong id="diagnosis-conf" class="text-emerald-400 font-bold">96.4%</strong></span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- CLINICAL POCT REPORT GENERATOR -->
+            <div class="bg-gradient-to-r from-cloud-950 to-slate-900 border border-cloud-800/40 rounded-3xl p-5 shadow-xl relative overflow-hidden">
+                <div class="absolute -bottom-16 -right-16 w-36 h-36 bg-cloud-500/10 rounded-full blur-3xl"></div>
+                <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+                    <div class="flex items-center gap-3">
+                        <div class="p-3 bg-cloud-500/10 text-cloud-400 rounded-2xl border border-cloud-500/20">
+                            <i data-lucide="file-text" class="w-6 h-6"></i>
+                        </div>
+                        <div>
+                            <h4 class="text-sm font-bold text-white uppercase">Generator Laporan Resmi POCT 3T</h4>
+                            <p class="text-xs text-slate-400">Buat rekam medis rujukan faskes Kemenkes RI secara luring</p>
+                        </div>
+                    </div>
+                    <button onclick="generateClinicalReport()" class="w-full sm:w-auto py-2.5 px-5 bg-gradient-to-r from-cloud-600 to-cloud-800 hover:from-cloud-500 hover:to-cloud-700 text-white text-xs font-bold rounded-xl flex items-center justify-center gap-2 shadow-lg transition-all border border-cloud-500/30">
+                        <i data-lucide="printer" class="w-4 h-4"></i>
+                        Cetak Laporan Rujukan Titus
+                    </button>
+                </div>
+            </div>
+
+            <!-- FEATURE WOW 1: ENKODER EMERGENSI SMS/SATELIT (SOLUSI MATI INTERNET DI 3T) -->
+            <div class="bg-slate-900/50 border border-amber-500/20 rounded-3xl p-5 shadow-xl">
+                <div class="flex justify-between items-center mb-3 border-b border-slate-800/60 pb-2">
+                    <h4 class="text-xs font-bold text-amber-300 uppercase flex items-center gap-2">
+                        <i data-lucide="satellite" class="w-4 h-4 text-amber-400"></i>
+                        Satelit & LoRa Telemetry Encoder (Mencegah Putus Sinyal 3T)
+                    </h4>
+                    <span class="text-[9px] bg-amber-500/10 text-amber-400 border border-amber-500/30 px-2 py-0.5 rounded">Tinggi Efisiensi</span>
+                </div>
+                
+                <p class="text-xs text-slate-400 leading-relaxed mb-4">
+                    Saat jaringan internet mati total, perangkat mengonversi parameter klinis <strong class="text-white" id="telemetry-patient">Titus</strong> ke dalam paket biner terkompresi ultra-ringkas berukuran kurang dari **160 Karakter** untuk ditransmisikan via satelit atau radio jarak jauh.
+                </p>
+
+                <!-- Interactive Telemetry Console -->
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4 bg-slate-950 p-4 rounded-2xl border border-slate-800">
+                    <div class="flex flex-col justify-between">
+                        <span class="text-[10px] text-slate-500 font-mono uppercase">Paket Telemetri Satelit Terkompresi:</span>
+                        <div class="font-mono text-xs text-emerald-400 bg-slate-900 p-2.5 rounded-lg border border-slate-800/80 my-2 select-all break-all overflow-hidden" id="telemetry-string">
+                            GW-POCT#TITUS#G:114#H:72#R:16#S:98#L:-8.21,124.51
+                        </div>
+                        <span class="text-[9px] text-slate-500">Ukuran: <strong class="text-slate-300" id="telemetry-bytes">45 Karakter</strong> (Kompatibel Satelit Perintis / SMS 3G)</span>
+                    </div>
+
+                    <!-- Satellite Transmission Trigger Button -->
+                    <div class="flex flex-col justify-center gap-2">
+                        <button onclick="triggerSatelliteSos()" class="py-2.5 px-4 bg-gradient-to-r from-amber-600 to-red-600 hover:from-amber-500 hover:to-red-500 text-white text-xs font-bold rounded-xl flex items-center justify-center gap-2 shadow-lg glow-orange transition-all">
+                            <i data-lucide="radio" class="w-4 h-4"></i>
+                            Kirim Sinyal SOS Puskesmas Terdekat
+                        </button>
+                        <div id="satellite-transmission-log" class="text-[9px] text-center text-slate-400 italic">
+                            Status: Siaga. Menunggu perintah darurat...
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- FEATURE WOW 2: KATALOG DIET SUBSTITUSI PANGAN LOKAL DAERAH 3T -->
+            <div class="bg-gradient-to-br from-slate-900 to-cloud-950 border border-cloud-800/30 rounded-3xl p-6 shadow-xl">
+                <div class="flex justify-between items-center mb-3 border-b border-slate-800/60 pb-3">
+                    <h4 class="text-xs font-bold text-cloud-300 uppercase flex items-center gap-2">
+                        <i data-lucide="utensils" class="w-4 h-4 text-emerald-400"></i>
+                        Katalog Substitusi Karbohidrat Pangan Lokal Khas 3T
+                    </h4>
+                    <span class="text-[9px] bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 px-2 py-0.5 rounded">Rendah Indeks Glikemik</span>
+                </div>
+
+                <p class="text-xs text-slate-400 leading-relaxed mb-4">
+                    Keterbatasan bahan makanan khusus diet diabetes di daerah terpencil dapat disiasati dengan mengganti nasi putih tinggi gula dengan komoditas pertanian lokal daerah 3T yang sangat ramah bagi pankreas penderita DMT2.
+                </p>
+
+                <!-- Local Food Grid Selector -->
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                    <button onclick="pilihPanganLokal('sagu')" class="p-3 bg-slate-950 border border-slate-800 hover:border-emerald-500/50 rounded-xl text-left transition-all flex flex-col justify-between">
+                        <span class="font-bold text-xs text-white">Sagu Bakar / Papeda</span>
+                        <span class="text-[9px] text-slate-500 mt-1">Suku Papua & Maluku</span>
+                        <div class="mt-2 bg-emerald-500/15 text-emerald-400 text-[8px] font-bold px-1.5 py-0.5 rounded-full w-fit">GI: ~54 (Rendah)</div>
+                    </button>
+                    <button onclick="pilihPanganLokal('ubi')" class="p-3 bg-slate-950 border border-slate-800 hover:border-emerald-500/50 rounded-xl text-left transition-all flex flex-col justify-between">
+                        <span class="font-bold text-xs text-white">Ubi Jalar Rebus</span>
+                        <span class="text-[9px] text-slate-500 mt-1">Pegunungan Tengah</span>
+                        <div class="mt-2 bg-emerald-500/15 text-emerald-400 text-[8px] font-bold px-1.5 py-0.5 rounded-full w-fit">GI: ~54 (Rendah)</div>
+                    </button>
+                    <button onclick="pilihPanganLokal('jagung')" class="p-3 bg-slate-950 border border-slate-800 hover:border-emerald-500/50 rounded-xl text-left transition-all flex flex-col justify-between">
+                        <span class="font-bold text-xs text-white">Jagung Titi Rebus</span>
+                        <span class="text-[9px] text-slate-500 mt-1">Nusa Tenggara Timur</span>
+                        <div class="mt-2 bg-emerald-500/15 text-emerald-400 text-[8px] font-bold px-1.5 py-0.5 rounded-full w-fit">GI: ~55 (Sedang)</div>
+                    </button>
+                    <button onclick="pilihPanganLokal('tholo')" class="p-3 bg-slate-950 border border-slate-800 hover:border-emerald-500/50 rounded-xl text-left transition-all flex flex-col justify-between">
+                        <span class="font-bold text-xs text-white">Kacang Tholo / Gude</span>
+                        <span class="text-[9px] text-slate-500 mt-1">Suku NTT / Maluku Barat</span>
+                        <div class="mt-2 bg-emerald-500/15 text-emerald-400 text-[8px] font-bold px-1.5 py-0.5 rounded-full w-fit">GI: ~31 (Sangat Rendah)</div>
+                    </button>
+                </div>
+
+                <!-- Live Food Swap Result Box -->
+                <div class="mt-4 bg-slate-950 p-4 rounded-2xl border border-slate-800 text-xs flex gap-3 flex-col sm:flex-row items-center">
+                    <div class="p-3 bg-emerald-500/10 text-emerald-400 rounded-xl">
+                        <i data-lucide="sparkles" class="w-6 h-6 animate-pulse"></i>
+                    </div>
+                    <div>
+                        <h5 class="font-bold text-white mb-1" id="food-advisor-title">Rekomendasi Menu Diet Sehat 3T untuk Titus</h5>
+                        <p class="text-[11px] text-slate-400 leading-relaxed" id="food-advisor-desc">
+                            Klik salah satu opsi pangan lokal di atas untuk melihat panduan takaran konsumsi gizi serta khasiat klinisnya bagi stabilitas gula darah transdermal pasien penderita diabetes mellitus tipe 2.
+                        </p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- PRIMARY GRAPH: CONTINUOUS GLUCOSE MONITORING (CGM) AND VITAL ELEMENTS -->
+            <div class="bg-slate-900/40 border border-cloud-800/20 rounded-3xl p-5 lg:p-6 shadow-xl">
+                <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-4 pb-3 border-b border-slate-800/60">
+                    <div>
+                        <h3 class="text-base font-bold text-white flex items-center gap-2">
+                            <i data-lucide="trending-up" class="w-5 h-5 text-cloud-400"></i>
+                            Tren Pengukuran Kontinu Biomarker
+                        </h3>
+                        <p class="text-xs text-slate-400">Rekonsiliasi Glukosa Transdermal & Biosinyal Optik</p>
+                    </div>
+                    <div class="flex gap-2 self-stretch sm:self-auto">
+                        <span class="px-2.5 py-1 bg-slate-800 text-[10px] font-bold text-cloud-300 rounded-lg flex items-center gap-1">
+                            <i data-lucide="history" class="w-3.5 h-3.5"></i>
+                            24 Jam Terakhir
+                        </span>
+                    </div>
+                </div>
+
+                <!-- Main Chart Wrapper -->
+                <div class="relative w-full h-72 sm:h-80 bg-slate-950/40 rounded-2xl p-2">
+                    <canvas id="cgm-chart"></canvas>
+                </div>
+            </div>
+
+            <!-- BOTTOM GRID: SPECIFIC CLINICAL BIOMARKERS DATA CARDS -->
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                
+                <!-- Card Heart Rate Details -->
+                <div class="bg-slate-900/40 border border-cloud-800/20 rounded-2xl p-4 flex flex-col justify-between">
+                    <div class="flex justify-between items-start">
+                        <span class="text-xs text-slate-400 font-semibold uppercase">Denyut Jantung</span>
+                        <i data-lucide="heart" class="w-5 h-5 text-red-400 fill-red-400/10"></i>
+                    </div>
+                    <div class="my-3">
+                        <div class="flex items-baseline gap-1">
+                            <span id="card-hr-val" class="text-3xl font-extrabold text-white">72</span>
+                            <span class="text-xs text-slate-400">BPM</span>
+                        </div>
+                        <span id="card-hr-status" class="text-[10px] text-emerald-400 font-bold bg-emerald-500/10 px-2 py-0.5 rounded-full inline-block mt-1">Normal</span>
+                    </div>
+                    <p class="text-[10px] text-slate-400 border-t border-slate-800/60 pt-2">Optik PPG menangkap ritme hemodinamik transdermal.</p>
+                </div>
+
+                <!-- Card Respiratory Rate Details -->
+                <div class="bg-slate-900/40 border border-cloud-800/20 rounded-2xl p-4 flex flex-col justify-between">
+                    <div class="flex justify-between items-start">
+                        <span class="text-xs text-slate-400 font-semibold uppercase">Laju Pernapasan</span>
+                        <i data-lucide="wind" class="w-5 h-5 text-cyan-400"></i>
+                    </div>
+                    <div class="my-3">
+                        <div class="flex items-baseline gap-1">
+                            <span id="card-rr-val" class="text-3xl font-extrabold text-white">16</span>
+                            <span class="text-xs text-slate-400">x/menit</span>
+                        </div>
+                        <span id="card-rr-status" class="text-[10px] text-emerald-400 font-bold bg-emerald-500/10 px-2 py-0.5 rounded-full inline-block mt-1">Normal</span>
+                    </div>
+                    <p class="text-[10px] text-slate-400 border-t border-slate-800/60 pt-2">Estimasi laju ventilasi paru-paru melalui ekstraksi sinyal PPG.</p>
+                </div>
+
+                <!-- Card SpO2 Details -->
+                <div class="bg-slate-900/40 border border-cloud-800/20 rounded-2xl p-4 flex flex-col justify-between">
+                    <div class="flex justify-between items-start">
+                        <span class="text-xs text-slate-400 font-semibold uppercase">Saturasi Oksigen</span>
+                        <i data-lucide="droplet" class="w-5 h-5 text-sky-400"></i>
+                    </div>
+                    <div class="my-3">
+                        <div class="flex items-baseline gap-1">
+                            <span id="card-spo2-val" class="text-3xl font-extrabold text-white">98%</span>
+                            <span class="text-xs text-slate-400">SpO₂</span>
+                        </div>
+                        <span id="card-spo2-status" class="text-[10px] text-emerald-400 font-bold bg-emerald-500/10 px-2 py-0.5 rounded-full inline-block mt-1">Optimal</span>
+                    </div>
+                    <p class="text-[10px] text-slate-400 border-t border-slate-800/60 pt-2">Menilai kecukupan oksigenasi perifer di wilayah fisis ekstrem (3T).</p>
+                </div>
+
+            </div>
+
+        </section>
+
+    </main>
+
+    <!-- FOOTER / METADATA -->
+    <footer class="border-t border-cloud-800/30 bg-cloud-950/40 py-4 px-4 text-center text-xs text-slate-500 mt-8">
+        <div class="max-w-7xl mx-auto flex flex-col sm:flex-row justify-between items-center gap-2">
+            <span>&copy; 2026 GLUCO-WATCH (GW-POCT) Initiative. Solusi Kesehatan Demokratis Wilayah 3T Indonesia.</span>
+            <span class="flex items-center gap-1">
+                <span class="w-2 h-2 rounded-full bg-emerald-500 inline-block"></span>
+                Node Indonesia Timur - Standar POCT Kemenkes RI
+            </span>
+        </div>
+    </footer>
+
+    <!-- INTERACTION SCRIPTS AND GRAPH ENGINE LOGIC -->
+    <script>
+        // DOM Elements
+        const simGlucose = document.getElementById('sim-glucose');
+        const simHR = document.getElementById('sim-hr');
+        const simRR = document.getElementById('sim-rr');
+        const simSpO2 = document.getElementById('sim-spo2');
+        const simSolar = document.getElementById('sim-solar');
+        const simBattery = document.getElementById('sim-battery');
+
+        const valGlucose = document.getElementById('slide-val-glucose');
+        const valHR = document.getElementById('slide-val-hr');
+        const valRR = document.getElementById('slide-val-rr');
+        const valSpO2 = document.getElementById('slide-val-spo2');
+        const valSolar = document.getElementById('slide-val-solar');
+        const valBatteryCtrl = document.getElementById('slide-val-battery-ctrl');
+
+        const watchGlucose = document.getElementById('watch-glucose');
+        const watchHR = document.getElementById('watch-hr');
+        const watchRR = document.getElementById('watch-rr');
+        const watchSpO2 = document.getElementById('watch-spo2');
+        const watchStatusPill = document.getElementById('watch-status-pill');
+        const watchPatientName = document.getElementById('watch-patient-name');
+        const watchBody = document.getElementById('watch-body');
+        const watchScreen = document.getElementById('watch-screen');
+        const watchBattery = document.getElementById('watch-battery');
+        const watchBatteryIcon = document.getElementById('watch-battery-icon');
+
+        const cardHRVal = document.getElementById('card-hr-val');
+        const cardHRStatus = document.getElementById('card-hr-status');
+        const cardRRVal = document.getElementById('card-rr-val');
+        const cardRRStatus = document.getElementById('card-rr-status');
+        const cardSpO2Val = document.getElementById('card-spo2-val');
+        const cardSpO2Status = document.getElementById('card-spo2-status');
+
+        const diagnosisCard = document.getElementById('diagnosis-card');
+        const diagnosisIconBg = document.getElementById('diagnosis-icon-bg');
+        const diagnosisIcon = document.getElementById('diagnosis-icon');
+        const diagnosisTitle = document.getElementById('diagnosis-title');
+        const diagnosisDesc = document.getElementById('diagnosis-desc');
+        const diagnosisBar = document.getElementById('diagnosis-bar');
+        const diagnosisConf = document.getElementById('diagnosis-conf');
+        const alarmBanner = document.getElementById('alarm-banner');
+
+        const patientNameInput = document.getElementById('patient-name-input');
+        const patientLocInput = document.getElementById('patient-loc-input');
+
+        const telemetryPatient = document.getElementById('telemetry-patient');
+        const telemetryString = document.getElementById('telemetry-string');
+        const telemetryBytes = document.getElementById('telemetry-bytes');
+        const satelliteTransmissionLog = document.getElementById('satellite-transmission-log');
+
+        const foodAdvisorTitle = document.getElementById('food-advisor-title');
+        const foodAdvisorDesc = document.getElementById('food-advisor-desc');
+
+        const audioStatus = document.getElementById('audio-status');
+        const audioStatusIcon = document.getElementById('audio-status-icon');
+        const audioStatusText = document.getElementById('audio-status-text');
+
+        // ChartJS instance placeholder
+        let cgmChart;
+
+        // Historical mock data initialization (24 hours representation)
+        const mockLabels = ["15:00", "17:00", "19:00", "21:00", "23:00", "01:00", "03:00", "05:00", "07:00", "09:00", "11:00", "13:00", "Sekarang"];
+        const initialGlucoseData = [120, 135, 160, 145, 130, 105, 95, 92, 110, 125, 130, 122, 114];
+        const initialHRData = [75, 80, 85, 78, 70, 65, 62, 60, 68, 72, 75, 73, 72];
+
+        // Web Audio API State Variables
+        let audioCtx = null;
+        let isAudioActive = false;
+        let heartbeatTimeout = null;
+        let alarmInterval = null;
+        let activeAlarmType = null; // 'medical' or 'battery' or null
+
+        let sensorCanvas, sensorCtx;
+
+        // Initialize Lucide Icons
+        lucide.createIcons();
+
+        // Initialize App
+        window.onload = function() {
+            // Setup Chart.js
+            const ctx = document.getElementById('cgm-chart').getContext('2d');
+            cgmChart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: mockLabels,
+                    datasets: [
+                        {
+                            label: 'Glukosa Transdermal (mg/dL)',
+                            data: initialGlucoseData,
+                            borderColor: '#3b82f6',
+                            borderWidth: 3,
+                            backgroundColor: 'rgba(59, 130, 246, 0.08)',
+                            fill: true,
+                            tension: 0.4,
+                            yAxisID: 'y'
+                        },
+                        {
+                            label: 'Heart Rate (BPM)',
+                            data: initialHRData,
+                            borderColor: '#ef4444',
+                            borderWidth: 1.5,
+                            borderDash: [4, 4],
+                            backgroundColor: 'transparent',
+                            fill: false,
+                            tension: 0.3,
+                            yAxisID: 'y1',
+                            hidden: true
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            display: true,
+                            position: 'top',
+                            labels: {
+                                color: '#94a3b8',
+                                font: { family: 'Plus Jakarta Sans', size: 10 }
+                            }
+                        }
+                    },
+                    scales: {
+                        x: {
+                            grid: { color: 'rgba(148, 163, 184, 0.05)' },
+                            ticks: { color: '#64748b', font: { family: 'Plus Jakarta Sans', size: 10 } }
+                        },
+                        y: {
+                            type: 'linear',
+                            display: true,
+                            position: 'left',
+                            min: 40,
+                            max: 380,
+                            grid: { color: 'rgba(148, 163, 184, 0.1)' },
+                            ticks: { color: '#3b82f6', font: { family: 'Plus Jakarta Sans', size: 10 } }
+                        },
+                        y1: {
+                            type: 'linear',
+                            display: true,
+                            position: 'right',
+                            min: 40,
+                            max: 200,
+                            grid: { drawOnChartArea: false },
+                            ticks: { color: '#ef4444', font: { family: 'Plus Jakarta Sans', size: 10 } }
+                        }
+                    }
+                }
+            });
+
+            // Initialize Microscopic Sensor Canvas
+            initSensorCanvas();
+
+            // Setup Listeners
+            simGlucose.addEventListener('input', updateMetrics);
+            simHR.addEventListener('input', updateMetrics);
+            simRR.addEventListener('input', updateMetrics);
+            simSpO2.addEventListener('input', updateMetrics);
+            simSolar.addEventListener('input', updateMetrics);
+            simBattery.addEventListener('input', updateMetrics);
+            patientNameInput.addEventListener('input', updatePatientName);
+            patientLocInput.addEventListener('change', updatePatientName);
+
+            // Execute first update
+            updateMetrics();
+        };
+
+        // Initialize Web Audio API safely upon user interaction
+        async function initAudioContext() {
+            if (isAudioActive) {
+                // Toggle off
+                stopAudioEngine();
+                return;
+            }
+
+            try {
+                audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                if (audioCtx.state === 'suspended') {
+                    await audioCtx.resume();
+                }
+                isAudioActive = true;
+                
+                audioStatus.className = "flex items-center gap-2 bg-emerald-500/20 border border-emerald-500/30 px-3 py-1.5 rounded-xl text-xs text-emerald-400 cursor-pointer hover:bg-emerald-500/30";
+                audioStatusIcon.setAttribute('data-lucide', 'volume-2');
+                audioStatusIcon.className.baseVal = "w-4 h-4 text-emerald-400 animate-pulse";
+                audioStatusText.innerText = "Audio Aktif (Lub-Dub ON)";
+                lucide.createIcons();
+
+                // Start heartbeat loop
+                playHeartbeatLoop();
+
+                // FORCE UPDATE METRICS: langsung periksa apakah alarm kritis harus segera dimainkan
+                updateMetrics();
+            } catch (e) {
+                console.error("Inisialisasi Audio gagal:", e);
+            }
+        }
+
+        function stopAudioEngine() {
+            isAudioActive = false;
+            if (audioCtx) {
+                audioCtx.close();
+                audioCtx = null;
+            }
+            clearTimeout(heartbeatTimeout);
+            clearInterval(alarmInterval);
+            activeAlarmType = null;
+
+            audioStatus.className = "flex items-center gap-2 bg-slate-900/90 border border-yellow-500/30 px-3 py-1.5 rounded-xl text-xs text-yellow-400 cursor-pointer hover:bg-slate-850";
+            audioStatusIcon.setAttribute('data-lucide', 'volume-x');
+            audioStatusIcon.className.baseVal = "w-4 h-4 text-yellow-500";
+            audioStatusText.innerText = "Klik Aktifkan Suara Klinis";
+            lucide.createIcons();
+        }
+
+        // Web Audio API Heartbeat Synthesis (Lub-Dub)
+        function playHeartbeatLoop() {
+            if (!isAudioActive || !audioCtx) return;
+
+            const currentHR = parseInt(simHR.value);
+            // Calculate millisecond interval between beats based on Heart Rate
+            const interval = (60 / currentHR) * 1000;
+
+            // Synthesis "Lub" Sound (S1) - Low pitch, muffled
+            playTone(55, 0.12, 0.4); 
+
+            // Synthesis "Dub" Sound (S2) - Slightly higher, occurs ~150ms after Lub
+            setTimeout(() => {
+                if (!isAudioActive) return;
+                playTone(80, 0.1, 0.3);
+            }, 150);
+
+            // Schedule next beat
+            heartbeatTimeout = setTimeout(playHeartbeatLoop, interval);
+        }
+
+        // Helper to synthesize single heartbeat sound components
+        function playTone(frequency, duration, volume) {
+            if (!audioCtx) return;
+            try {
+                let osc = audioCtx.createOscillator();
+                let gain = audioCtx.createGain();
+
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(frequency, audioCtx.currentTime);
+                // Frequency decay to simulate muscle contraction sound
+                osc.frequency.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + duration);
+
+                gain.gain.setValueAtTime(volume, audioCtx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+
+                osc.start(audioCtx.currentTime);
+                osc.stop(audioCtx.currentTime + duration);
+            } catch (error) {
+                console.error(error);
+            }
+        }
+
+        // Web Audio API - Cerdas: Mengaktifkan alarm HANYA saat masa kritis atau daya menurun
+        function triggerClinicalAlarm(alarmType) {
+            if (!isAudioActive || !audioCtx) return;
+
+            // Jika tipe alarm yang diminta sudah berjalan, abaikan
+            if (activeAlarmType === alarmType) return;
+
+            // Bersihkan alarm yang sedang berjalan terlebih dahulu
+            clearInterval(alarmInterval);
+            activeAlarmType = alarmType;
+
+            if (alarmType === 'medical') {
+                // ALARM GAWAT DARURAT MEDIS: Frekuensi Tinggi, Berulang Cepat
+                let toggle = false;
+                alarmInterval = setInterval(() => {
+                    if (activeAlarmType !== 'medical' || !audioCtx) return;
+                    try {
+                        let osc = audioCtx.createOscillator();
+                        let gain = audioCtx.createGain();
+
+                        osc.connect(gain);
+                        gain.connect(audioCtx.destination);
+
+                        osc.type = 'sine';
+                        // Menggunakan frekuensi alarm ICU standar (E6 - 1318.51Hz / B5 - 987.77Hz)
+                        const pitch = toggle ? 1318.51 : 987.77;
+                        toggle = !toggle;
+
+                        osc.frequency.setValueAtTime(pitch, audioCtx.currentTime);
+                        gain.gain.setValueAtTime(0.2, audioCtx.currentTime);
+                        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.22);
+
+                        osc.start(audioCtx.currentTime);
+                        osc.stop(audioCtx.currentTime + 0.25);
+                    } catch (e) {
+                        console.error(e);
+                    }
+                }, 300); // Kecepatan 300ms (Sangat Urgen)
+            } 
+            else if (alarmType === 'battery') {
+                // ALARM DAYA MENURUN: Nada Peringatan Tunggal, Lambat (Menghemat Energi)
+                alarmInterval = setInterval(() => {
+                    if (activeAlarmType !== 'battery' || !audioCtx) return;
+                    try {
+                        let osc = audioCtx.createOscillator();
+                        let gain = audioCtx.createGain();
+
+                        osc.connect(gain);
+                        gain.connect(audioCtx.destination);
+
+                        osc.type = 'sine';
+                        // Nada peringatan rendah (440Hz / A4)
+                        osc.frequency.setValueAtTime(440, audioCtx.currentTime);
+                        gain.gain.setValueAtTime(0.15, audioCtx.currentTime);
+                        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.4);
+
+                        osc.start(audioCtx.currentTime);
+                        osc.stop(audioCtx.currentTime + 0.45);
+                    } catch (e) {
+                        console.error(e);
+                    }
+                }, 2000); // Berbunyi tiap 2 detik sekali saja
+            } 
+            else {
+                // Hentikan Alarm (Kondisi normal kembali)
+                clearInterval(alarmInterval);
+                activeAlarmType = null;
+            }
+        }
+
+        // HIGH-DEFINITION DETAILED SKIN & PPG MICROSCOPIC ANIMATION LOOP
+        function initSensorCanvas() {
+            sensorCanvas = document.getElementById('sensor-canvas');
+            sensorCtx = sensorCanvas.getContext('2d');
+            
+            // Set dynamic dimensions to prevent blurry rendering
+            const dpr = window.devicePixelRatio || 1;
+            const rect = sensorCanvas.getBoundingClientRect();
+            sensorCanvas.width = rect.width * dpr;
+            sensorCanvas.height = rect.height * dpr;
+            sensorCtx.scale(dpr, dpr);
+
+            const width = rect.width;
+            const height = rect.height;
+
+            // Generate physical coordinates for hexagonal skin cells background
+            const cells = [];
+            const rows = 4;
+            const cols = 12;
+            const cellW = width / cols;
+            const cellH = (height - 30) / rows;
+            for (let r = 0; r < rows; r++) {
+                for (let c = 0; c < cols; c++) {
+                    cells.push({
+                        x: c * cellW + (r % 2 === 0 ? cellW / 2 : 0),
+                        y: 12 + r * cellH + (Math.random() * 2 - 1),
+                        size: 7 + Math.random() * 2,
+                        opacity: 0.04 + Math.random() * 0.03
+                    });
+                }
+            }
+
+            // Glucose particles with glowing trails representation
+            const glucoseParticles = [];
+            for (let i = 0; i < 22; i++) {
+                glucoseParticles.push({
+                    x: Math.random() * width,
+                    y: 20 + Math.random() * (height - 45),
+                    r: 1.8 + Math.random() * 1.5,
+                    speed: 0.25 + Math.random() * 0.35,
+                    pulseOffset: Math.random() * Math.PI * 2,
+                    trail: []
+                });
+            }
+
+            // Red blood cells with disc biconcave representation
+            const rbcList = [];
+            for (let i = 0; i < 14; i++) {
+                rbcList.push({
+                    x: Math.random() * width,
+                    y: height - 12 - (Math.random() * 10),
+                    size: 4.5 + Math.random() * 1.5,
+                    wobbleSpeed: 0.05 + Math.random() * 0.05,
+                    wobbleOffset: Math.random() * Math.PI
+                });
+            }
+
+            let ppgPulse = 0;
+            let currentFlicker = 0;
+
+            function drawHexagon(ctx, x, y, size) {
+                ctx.beginPath();
+                for (let i = 0; i < 6; i++) {
+                    ctx.lineTo(x + size * Math.cos(i * Math.PI / 3), y + size * Math.sin(i * Math.PI / 3));
+                }
+                ctx.closePath();
+            }
+
+            function animate() {
+                if (!sensorCtx || !sensorCanvas) return;
+                
+                // Dark premium background
+                sensorCtx.fillStyle = '#060a13';
+                sensorCtx.fillRect(0, 0, width, height);
+
+                const currentHR = parseInt(simHR.value);
+                const currentGlucose = parseInt(simGlucose.value);
+                const currentSpO2 = parseInt(simSpO2.value);
+
+                // 1. DRAW METALLIC SENSOR ELECTRODE PLATES (At the very top)
+                sensorCtx.fillStyle = '#1e293b';
+                sensorCtx.fillRect(0, 0, width, 5);
+                // Metallic contacts
+                sensorCtx.fillStyle = '#475569';
+                for (let i = 1; i < 6; i++) {
+                    sensorCtx.fillRect(width * (i / 6) - 15, 0, 30, 4);
+                }
+
+                // Reverse Iontophoresis Micro-Current Waves (Subtle glowing arcs from contacts)
+                currentFlicker += 0.15;
+                sensorCtx.strokeStyle = `rgba(234, 179, 8, ${0.1 + Math.abs(Math.sin(currentFlicker)) * 0.12})`;
+                sensorCtx.lineWidth = 1;
+                for (let i = 1; i < 6; i++) {
+                    sensorCtx.beginPath();
+                    sensorCtx.arc(width * (i/6), 0, 15 + Math.sin(currentFlicker) * 3, 0, Math.PI);
+                    sensorCtx.stroke();
+                }
+
+                // 2. BACKGROUND SKIN CELL MATRIX (Dermis/Epidermis Structure)
+                cells.forEach(c => {
+                    sensorCtx.strokeStyle = `rgba(244, 164, 120, ${c.opacity})`;
+                    sensorCtx.lineWidth = 0.5;
+                    drawHexagon(sensorCtx, c.x, c.y, c.size);
+                    sensorCtx.stroke();
+                });
+
+                // 3. PHOTOPLETYSMOGRAPHY (PPG) CONES OF LIGHT
+                // Pulse speed bound directly to heart rate
+                ppgPulse += (currentHR / 60) * 0.05;
+                const heartPulseFactor = Math.abs(Math.sin(ppgPulse));
+
+                // Green PPG LED Ray (Right side sensor)
+                const greenGrd = sensorCtx.createRadialGradient(width * 0.35, 3, 2, width * 0.35, height - 15, width * 0.25);
+                greenGrd.addColorStop(0, `rgba(16, 185, 129, ${0.4 + heartPulseFactor * 0.45})`);
+                greenGrd.addColorStop(0.3, `rgba(16, 185, 129, 0.1)`);
+                greenGrd.addColorStop(1, 'rgba(16, 185, 129, 0)');
+                sensorCtx.fillStyle = greenGrd;
+                sensorCtx.beginPath();
+                sensorCtx.moveTo(width * 0.35 - 8, 3);
+                sensorCtx.lineTo(width * 0.35 + 8, 3);
+                sensorCtx.lineTo(width * 0.35 + 75, height - 10);
+                sensorCtx.lineTo(width * 0.35 - 75, height - 10);
+                sensorCtx.closePath();
+                sensorCtx.fill();
+
+                // Red SpO2 LED Ray (Left side sensor, intensity based on SpO2 value)
+                const spo2Intensity = (currentSpO2 - 80) / 20; // scale 0 to 1
+                const redGrd = sensorCtx.createRadialGradient(width * 0.65, 3, 2, width * 0.65, height - 15, width * 0.25);
+                redGrd.addColorStop(0, `rgba(239, 68, 68, ${0.2 + (spo2Intensity * 0.3) + (heartPulseFactor * 0.2)})`);
+                redGrd.addColorStop(0.4, `rgba(239, 68, 68, 0.08)`);
+                redGrd.addColorStop(1, 'rgba(239, 68, 68, 0)');
+                sensorCtx.fillStyle = redGrd;
+                sensorCtx.beginPath();
+                sensorCtx.moveTo(width * 0.65 - 8, 3);
+                sensorCtx.lineTo(width * 0.65 + 8, 3);
+                sensorCtx.lineTo(width * 0.65 + 65, height - 10);
+                sensorCtx.lineTo(width * 0.65 - 65, height - 10);
+                sensorCtx.closePath();
+                sensorCtx.fill();
+
+                // 4. CAPILLARY VESSEL & PLASMA ALONG THE BOTTOM
+                const vesselY = height - 22;
+                const vesselH = 18;
+                // Vessel walls
+                sensorCtx.fillStyle = 'rgba(239, 68, 68, 0.08)';
+                sensorCtx.fillRect(0, vesselY, width, vesselH);
+                sensorCtx.strokeStyle = 'rgba(239, 68, 68, 0.25)';
+                sensorCtx.lineWidth = 1;
+                sensorCtx.beginPath();
+                sensorCtx.moveTo(0, vesselY);
+                sensorCtx.lineTo(width, vesselY);
+                sensorCtx.moveTo(0, vesselY + vesselH);
+                sensorCtx.lineTo(width, vesselY + vesselH);
+                sensorCtx.stroke();
+
+                // 5. RED BLOOD CELLS (RBC) FLOW - Wobbles with heartbeat pulse
+                rbcList.forEach(rbc => {
+                    // Velocity bound tightly to current heart rate
+                    rbc.x += 0.8 * (currentHR / 60);
+                    if (rbc.x > width + 10) rbc.x = -15;
+
+                    rbc.wobbleOffset += rbc.wobbleSpeed;
+                    const pulseExpansion = heartPulseFactor * 1.5;
+                    const drawW = rbc.size + pulseExpansion + Math.sin(rbc.wobbleOffset) * 0.6;
+                    const drawH = (rbc.size * 0.6) + Math.cos(rbc.wobbleOffset) * 0.3;
+
+                    // Draw glowing biconcave disc representation
+                    sensorCtx.fillStyle = 'rgba(220, 38, 38, 0.75)';
+                    sensorCtx.beginPath();
+                    sensorCtx.ellipse(rbc.x, rbc.y, drawW, drawH, 0.1, 0, Math.PI * 2);
+                    sensorCtx.fill();
+
+                    // Inner biconcave depression
+                    sensorCtx.fillStyle = 'rgba(127, 29, 29, 0.8)';
+                    sensorCtx.beginPath();
+                    sensorCtx.ellipse(rbc.x, rbc.y, drawW * 0.5, drawH * 0.5, 0.1, 0, Math.PI * 2);
+                    sensorCtx.fill();
+                });
+
+                // 6. MOLECULES OF GLUCOSE PULLED UPWARD (Reverse Iontophoresis)
+                glucoseParticles.forEach(p => {
+                    // Pulling force scales linearly with the simulated glucose concentration
+                    const pullFactor = 0.3 + (currentGlucose / 150);
+                    p.y -= p.speed * pullFactor;
+
+                    // Add slight natural horizontal brownian drift
+                    p.pulseOffset += 0.05;
+                    p.x += Math.sin(p.pulseOffset) * 0.2;
+
+                    // Re-loop when particle reaches the electrode watch sensor at the top
+                    if (p.y < 5) {
+                        p.y = vesselY + Math.random() * 5;
+                        p.x = Math.random() * width;
+                        p.trail = [];
+                    }
+
+                    // Keep track of trails
+                    p.trail.push({ x: p.x, y: p.y });
+                    if (p.trail.length > 5) p.trail.shift();
+
+                    // Draw glowing particle trails (Blue awan elektrik)
+                    if (p.trail.length > 1) {
+                        sensorCtx.beginPath();
+                        sensorCtx.moveTo(p.trail[0].x, p.trail[0].y);
+                        for (let t = 1; t < p.trail.length; t++) {
+                            sensorCtx.lineTo(p.trail[t].x, p.trail[t].y);
+                        }
+                        sensorCtx.strokeStyle = `rgba(59, 130, 246, 0.15)`;
+                        sensorCtx.lineWidth = p.r;
+                        sensorCtx.stroke();
+                    }
+
+                    // Draw actual glucose bead
+                    const particleGlow = sensorCtx.createRadialGradient(p.x, p.y, 0, p.x, p.y, p.r * 2);
+                    particleGlow.addColorStop(0, '#ffffff');
+                    particleGlow.addColorStop(0.3, 'rgba(147, 197, 253, 1)');
+                    particleGlow.addColorStop(1, 'rgba(59, 130, 246, 0)');
+                    
+                    sensorCtx.fillStyle = particleGlow;
+                    sensorCtx.beginPath();
+                    sensorCtx.arc(p.x, p.y, p.r * 2, 0, Math.PI * 2);
+                    sensorCtx.fill();
+                });
+
+                // 7. LABELS & METRIC INFOGRAPHICS ON CANVAS
+                sensorCtx.fillStyle = '#475569';
+                sensorCtx.font = 'bold 7px Plus Jakarta Sans';
+                sensorCtx.fillText('METALOGEN ELEKTRODA SENSOR (KULIT ATAS)', 10, 12);
+                sensorCtx.fillText('LALUAN INTRASELULER CAIRAN INTERSTISIAL', 10, 48);
+
+                // Live blinking state text
+                sensorCtx.fillStyle = isMedicalCriticalState() ? '#f87171' : '#10b981';
+                sensorCtx.fillText(`FUSI DATA SENSOR: OK | HEARTRATE PULSE SPEED: ${(currentHR/60).toFixed(1)}Hz`, 10, height - 4);
+
+                requestAnimationFrame(animate);
+            }
+
+            function isMedicalCriticalState() {
+                const g = parseInt(simGlucose.value);
+                const s = parseInt(simSpO2.value);
+                return (g <= 70) || (s <= 94);
+            }
+
+            animate();
+        }
+
+        // Update Patient Details
+        function updatePatientName() {
+            const name = patientNameInput.value.trim() || 'Titus';
+            watchPatientName.innerText = name;
+            telemetryPatient.innerText = name;
+            updateMetrics();
+        }
+
+        // Core metric engine & Solar Charging 3T Power Impact
+        function updateMetrics() {
+            const valG = parseInt(simGlucose.value);
+            const valH = parseInt(simHR.value);
+            const valR = parseInt(simRR.value);
+            const valS = parseInt(simSpO2.value);
+            const valSol = parseInt(simSolar.value);
+            let valBat = parseInt(simBattery.value);
+
+            // Update Controller Display Labels
+            valGlucose.innerText = `${valG} mg/dL`;
+            valHR.innerText = `${valH} BPM`;
+            valRR.innerText = `${valR} x/mnt`;
+            valSpO2.innerText = `${valS}%`;
+            valSolar.innerText = valSol > 0 ? `Aktif (${valSol}%)` : `Standby (0%)`;
+
+            // Simulasi Solar charging menambah sisa daya
+            if (valSol > 0) {
+                valBat = Math.min(100, valBat + Math.round(valSol / 10));
+            }
+            valBatteryCtrl.innerText = `${valBat}%`;
+            watchBattery.innerText = `${valBat}%`;
+
+            // Atur gaya visual ikon baterai pada Jam Tangan berdasarkan status daya
+            if (valBat <= 15) {
+                watchBatteryIcon.setAttribute('data-lucide', 'battery-low');
+                watchBatteryIcon.className.baseVal = "w-3.5 h-3.5 text-red-500 animate-pulse";
+                watchBattery.className = "text-red-500 font-bold animate-pulse";
+            } else if (valSol > 0) {
+                watchBatteryIcon.setAttribute('data-lucide', 'battery-charging');
+                watchBatteryIcon.className.baseVal = "w-3.5 h-3.5 text-amber-400";
+                watchBattery.className = "text-amber-400 font-bold";
+            } else {
+                watchBatteryIcon.setAttribute('data-lucide', 'battery');
+                watchBatteryIcon.className.baseVal = "w-3.5 h-3.5 text-emerald-400";
+                watchBattery.className = "text-emerald-300";
+            }
+
+            // Handle Solar Charger Power Generation
+            if (valSol > 0) {
+                document.getElementById('header-solar-status').innerText = `Solar Charging: +${valSol}%`;
+                document.getElementById('header-solar-status').className = "text-amber-400 font-bold";
+            } else {
+                document.getElementById('header-solar-status').innerText = `Solar Charging: Standby`;
+                document.getElementById('header-solar-status').className = "text-cloud-300";
+            }
+
+            // Encode Ultra-Low Bandwidth Binary Packet for LAPAN Satellite / LoRa
+            const formattedName = (patientNameInput.value.trim() || 'TITUS').substring(0,6).toUpperCase();
+            const compressString = `GW#${formattedName}#G:${valG}#H:${valH}#R:${valR}#S:${valS}#B:${valBat}#L:${patientLocInput.value === 'Kab. Alor, NTT' ? '-8.21,124.51' : patientLocInput.value === 'Peg. Bintang, Papua' ? '-4.89,140.40' : '-1.35,98.92'}`;
+            telemetryString.innerText = compressString;
+            telemetryBytes.innerText = `${compressString.length} Karakter`;
+
+            evaluateWatchClinicalStatus(valG, valH, valR, valS, valBat);
+        }
+
+        // Diagnostic Intelligence & Audio Alert Handler
+        function evaluateWatchClinicalStatus(g, h, r, s, b) {
+            const name = patientNameInput.value.trim() || 'Titus';
+            let glucoseStatus = "NORMAL";
+            let watchClass = "bg-emerald-500/20 text-emerald-400 border-emerald-500/30";
+            let watchBodyBorderClass = "border-slate-700/80 glow-blue";
+
+            // Evaluasi Kriteria Krisis Medis & Daya
+            const isMedicalCritical = (g <= 70) || (s <= 94);
+            const isBatteryCritical = (b <= 15);
+
+            // Trigger Cerdas: Jalankan suara alarm spesifik HANYA saat kritis medis, daya lemah, atau tidak sama sekali
+            if (isMedicalCritical) {
+                triggerClinicalAlarm('medical');
+                // Tampilkan Banner Alarm Medis
+                alarmBanner.innerHTML = `<i data-lucide="alert-triangle" class="w-4 h-4 text-white animate-bounce"></i> BAHAYA: ALARM MEDIS AKTIF (BIP CEPAT 300ms) - ${name} Butuh Pertolongan!`;
+                alarmBanner.className = "mt-3 p-3 rounded-xl flex items-center gap-2 bg-red-600/90 text-white shadow-lg border border-red-400 animate-pulse";
+            } else if (isBatteryCritical) {
+                triggerClinicalAlarm('battery');
+                // Tampilkan Banner Alarm Baterai
+                alarmBanner.innerHTML = `<i data-lucide="battery-low" class="w-4 h-4 text-amber-950 animate-bounce"></i> PERINGATAN: ALARM BATERAI LEMAH (BIP LAMBAT 2000ms) - Segera Letakkan Di Sinar Matahari!`;
+                alarmBanner.className = "mt-3 p-3 rounded-xl flex items-center gap-2 bg-amber-500 text-amber-950 shadow-md border border-amber-400 animate-pulse";
+            } else {
+                triggerClinicalAlarm(null); // Normal, alarm dimatikan
+                // Sembunyikan banner
+                alarmBanner.className = "hidden";
+            }
+
+            // 1. Evaluate Glucose & Set Smartwatch Display Color
+            if (g < 70) {
+                glucoseStatus = "HIPOGLIKEMIA";
+                watchClass = "bg-red-500/20 text-red-400 border-red-500/30 glow-red animate-pulse";
+                watchBodyBorderClass = "border-red-600 glow-red animate-pulse";
+            } else if (g >= 70 && g <= 140) {
+                glucoseStatus = "NORMAL";
+                watchClass = "bg-emerald-500/20 text-emerald-400 border-emerald-500/30";
+                watchBodyBorderClass = "border-slate-700/80 glow-blue";
+            } else if (g > 140 && g <= 180) {
+                glucoseStatus = "PRE-DIABETES / TINGGI";
+                watchClass = "bg-amber-500/20 text-amber-400 border-amber-500/30";
+                watchBodyBorderClass = "border-amber-500/80 glow-orange";
+            } else {
+                glucoseStatus = "HIPERGLIKEMIA";
+                watchClass = "bg-red-500/20 text-red-400 border-red-500/30 glow-red";
+                watchBodyBorderClass = "border-red-600 glow-red";
+            }
+
+            // Atur visual jam jika daya baterai sangat kritis
+            if (b <= 15) {
+                watchBodyBorderClass = "border-amber-600/80 glow-orange";
+            }
+
+            watchStatusPill.innerText = glucoseStatus;
+            watchStatusPill.className = `inline-block mt-1 px-2.5 py-0.5 border text-[9px] font-bold rounded-full ${watchClass}`;
+            watchBody.className = `relative w-64 h-64 sm:w-72 sm:h-72 bg-gradient-to-br from-slate-800 to-black rounded-[4rem] p-4 shadow-2xl border-4 ${watchBodyBorderClass} flex items-center justify-center pulse-soft transition-all duration-500`;
+
+            // 2. Evaluate Clinical Support Cards
+            // Heart Rate
+            if (h >= 60 && h <= 100) {
+                cardHRStatus.innerText = "Normal";
+                cardHRStatus.className = "text-[10px] text-emerald-400 font-bold bg-emerald-500/10 px-2 py-0.5 rounded-full inline-block mt-1";
+            } else if (h < 60) {
+                cardHRStatus.innerText = "Bradikardia";
+                cardHRStatus.className = "text-[10px] text-amber-400 font-bold bg-amber-500/10 px-2 py-0.5 rounded-full inline-block mt-1";
+            } else {
+                cardHRStatus.innerText = "Takikardia (Tinggi)";
+                cardHRStatus.className = "text-[10px] text-red-400 font-bold bg-red-500/10 px-2 py-0.5 rounded-full inline-block mt-1";
+            }
+
+            // Respiratory Rate
+            if (r >= 12 && r <= 20) {
+                cardRRStatus.innerText = "Normal";
+                cardRRStatus.className = "text-[10px] text-emerald-400 font-bold bg-emerald-500/10 px-2 py-0.5 rounded-full inline-block mt-1";
+            } else if (r < 12) {
+                cardRRStatus.innerText = "Bradipnea";
+                cardRRStatus.className = "text-[10px] text-amber-400 font-bold bg-amber-500/10 px-2 py-0.5 rounded-full inline-block mt-1";
+            } else {
+                cardRRStatus.innerText = "Takipnea (Cepat)";
+                cardRRStatus.className = "text-[10px] text-red-400 font-bold bg-red-500/10 px-2 py-0.5 rounded-full inline-block mt-1";
+            }
+
+            // SpO2
+            if (s >= 95) {
+                cardSpO2Status.innerText = "Optimal";
+                cardSpO2Status.className = "text-[10px] text-emerald-400 font-bold bg-emerald-500/10 px-2 py-0.5 rounded-full inline-block mt-1";
+            } else if (s >= 90 && s < 95) {
+                cardSpO2Status.innerText = "Hipoksia Ringan";
+                cardSpO2Status.className = "text-[10px] text-amber-400 font-bold bg-amber-500/10 px-2 py-0.5 rounded-full inline-block mt-1";
+            } else {
+                cardSpO2Status.innerText = "Hipoksia Berat";
+                cardSpO2Status.className = "text-[10px] text-red-400 font-bold bg-red-500/10 px-2 py-0.5 rounded-full inline-block mt-1";
+            }
+
+            // 3. Multi-factor Diagnosis & Edge AI Emulation
+            let cardBg = "from-emerald-950/30 to-slate-900/60 border-emerald-500/30";
+            let iconClass = "p-3 bg-emerald-500/20 text-emerald-400 rounded-2xl border border-emerald-500/30";
+            let titleText = "Sistem Stabil & Kondisi Pasien Aman";
+            let descText = `Glukosa transdermal ${name} terpantau normal. Seluruh sirkulasi udara dan hemodinamik dalam status istirahat yang direkomendasikan Kemenkes RI untuk asuhan mandiri penderita DMT2.`;
+            let confidence = "96.4%";
+            let progressWidth = "96.4%";
+
+            if (g < 70 && s < 95) {
+                cardBg = "from-red-950/40 to-slate-900/60 border-red-500/50 glow-red animate-pulse";
+                iconClass = "p-3 bg-red-500/20 text-red-400 rounded-2xl border border-red-500/30";
+                titleText = `Kritis! Gawat Ganda (${name} Butuh Glukosa & Oksigen)`;
+                descText = `Deteksi kritis: Gula darah ${name} anjlok drastis disertai dengan saturasi oksigen rendah (Hipoksia). Sangat mematikan di daerah 3T. Harap gunakan tombol SOS Satelit untuk meminta rujukan medis cepat ke Puskesmas!`;
+                confidence = "99.1%";
+                progressWidth = "99.1%";
+                diagnosisIcon.setAttribute('data-lucide', 'alert-triangle');
+            } else if (g < 70) {
+                cardBg = "from-red-950/30 to-slate-900/60 border-red-500/40 glow-red";
+                iconClass = "p-3 bg-red-500/20 text-red-400 rounded-2xl border border-red-500/30";
+                titleText = `Peringatan Koma Hipoglikemia`;
+                descText = `Gula darah transdermal ${name} berada di bawah batas aman klinis (<70 mg/dL). Pasien terancam pingsan. Sangat disarankan untuk segera mengonsumsi asupan gula lokal cepat serap seperti air gula atau sagu hangat manis.`;
+                confidence = "95.5%";
+                progressWidth = "95.5%";
+                diagnosisIcon.setAttribute('data-lucide', 'alert-circle');
+            } else if (isBatteryCritical) {
+                cardBg = "from-amber-950/40 to-slate-900/60 border-amber-500/40 glow-orange";
+                iconClass = "p-3 bg-amber-500/20 text-amber-400 rounded-2xl border border-amber-500/30";
+                titleText = `Daya Baterai Gluco-Watch Sangat Lemah`;
+                descText = `Sisa energi jam tangan hanya tinggal ${b}%. Sistem telemetri medis otomatis memasuki mode hemat energi. Harap segera jemur alat di bawah terik matahari (Solar Charging) atau gunakan pengisi daya darurat dwi-mingguan.`;
+                confidence = "98.0%";
+                progressWidth = "98.0%";
+                diagnosisIcon.setAttribute('data-lucide', 'battery-low');
+            } else if (g > 180 && h > 100) {
+                cardBg = "from-red-950/30 to-slate-900/60 border-red-500/40";
+                iconClass = "p-3 bg-red-500/20 text-red-400 rounded-2xl border border-red-500/30";
+                titleText = `Hiperglikemia Berat disertai Takikardia`;
+                descText = `Gula darah ${name} melonjak tinggi diikuti denyut jantung yang meningkat cepat. Disarankan untuk membatasi makanan ber-karbohidrat tinggi dan perbanyak asupan air putih bersih yang tidak mengandung zat gula.`;
+                confidence = "94.8%";
+                progressWidth = "94.8%";
+                diagnosisIcon.setAttribute('data-lucide', 'alert-triangle');
+            } else if (g > 180) {
+                cardBg = "from-amber-950/30 to-slate-900/60 border-amber-500/40";
+                iconClass = "p-3 bg-amber-500/20 text-amber-400 rounded-2xl border border-amber-500/30";
+                titleText = "Gula Darah Hiperglikemia";
+                descText = `Kadar glukosa transdermal melampaui ambang batas ginjal (>180 mg/dL). Pantau terus asupan nutrisi lokal dan pastikan pasien beristirahat guna menjaga kestabilan sekresi insulin internal.`;
+                confidence = "91.2%";
+                progressWidth = "91.2%";
+                diagnosisIcon.setAttribute('data-lucide', 'trending-up');
+            } else {
+                diagnosisIcon.setAttribute('data-lucide', 'brain-circuit');
+            }
+
+            diagnosisCard.className = `bg-gradient-to-r ${cardBg} rounded-3xl p-6 shadow-lg transition-all duration-300 relative overflow-hidden`;
+            diagnosisIconBg.className = iconClass;
+            diagnosisTitle.innerText = titleText;
+            diagnosisDesc.innerText = descText;
+            diagnosisConf.innerText = confidence;
+            diagnosisBar.style.width = progressWidth;
+
+            lucide.createIcons();
+
+            // Push Live Data into Chart
+            if (cgmChart) {
+                cgmChart.data.datasets[0].data[cgmChart.data.datasets[0].data.length - 1] = g;
+                cgmChart.data.datasets[1].data[cgmChart.data.datasets[1].data.length - 1] = h;
+                cgmChart.update('none');
+            }
+        }
+
+        // VOICE COACH & RETINOPATHY ASSISTANT (Berbicara Bahasa Indonesia)
+        function playVoiceAssistant() {
+            if ('speechSynthesis' in window) {
+                window.speechSynthesis.cancel(); // Matikan suara sebelumnya
+
+                const name = patientNameInput.value.trim() || 'Titus';
+                const g = parseInt(simGlucose.value);
+                const h = parseInt(simHR.value);
+                const s = parseInt(simSpO2.value);
+                const b = parseInt(simBattery.value);
+
+                let speechText = "";
+
+                if (g < 70 && s < 95) {
+                    speechText = `Peringatan bahaya gawat darurat klinis untuk pasien ${name}. Deteksi ganda. Gula darah Anda sangat rendah, yaitu ${g} miligram desiliter, dan saturasi oksigen rendah ${s} persen. Segera minum air gula manis hangat sekarang, dan minta bantuan keluarga Anda untuk mengirimkan sinyal SOS satelit ke puskesmas terdekat. Tetap tenang dan atur napas.`;
+                } else if (b <= 15) {
+                    speechText = `Peringatan daya baterai lemah. Sisa daya alat tinggal ${b} persen. Harap segera letakkan jam tangan pintar Anda di tempat ber-sinar matahari agar solar charging aktif untuk mengisi energi alat pemantau Anda.`;
+                } else if (g < 70) {
+                    speechText = `Peringatan medis untuk pasien ${name}. Gula darah Anda terdeteksi rendah, di bawah batas normal, yaitu ${g} miligram desiliter. Tubuh Anda berisiko kehilangan kesadaran atau lemas. Segera konsumsi satu gelas air gula atau sagu hangat manis saat ini juga.`;
+                } else if (g > 180) {
+                    speechText = `Informasi kesehatan untuk pasien ${name}. Gula darah transdermal Anda sedang tinggi, yaitu ${g} miligram desiliter. Batasi konsumsi karbohidrat hari ini. Perbanyak minum air putih hangat yang bersih dan segera berkonsultasi dengan kader kesehatan saat kunjungan berkala.`;
+                } else {
+                    speechText = `Kondisi kesehatan pasien ${name} dalam status aman dan sangat baik. Gula darah Anda normal, yaitu ${g} miligram desiliter, denyut jantung Anda ${h} detak per menit, dan saturasi oksigen sangat optimal di angka ${s} persen. Pertahankan pola makan sehat dari pangan lokal.`;
+                }
+
+                const utterance = new SpeechSynthesisUtterance(speechText);
+                utterance.lang = 'id-ID';
+                utterance.rate = 0.95; // Lambat dan mudah didengar pasien lansia 3T
+                window.speechSynthesis.speak(utterance);
+            } else {
+                showVisualAlert("Browser Anda tidak mendukung suara asisten medis.");
+            }
+        }
+
+        // CLINICAL POCT REPORT GENERATOR (Tata Letak Resmi Rujukan Kemenkes RI Daerah 3T)
+        function generateClinicalReport() {
+            const name = patientNameInput.value.trim() || 'Titus';
+            const location = patientLocInput.value;
+            const g = parseInt(simGlucose.value);
+            const h = parseInt(simHR.value);
+            const r = parseInt(simRR.value);
+            const s = parseInt(simSpO2.value);
+            const b = parseInt(simBattery.value);
+            const timeStr = new Date().toLocaleString('id-ID', { dateStyle: 'long', timeStyle: 'short' }) + ' WITA';
+            const docId = `POCT/GW/${name.substring(0,3).toUpperCase()}/${Date.now().toString().slice(-6)}`;
+
+            let clinicalEvaluation = "";
+            let riskLevel = "RENDAH";
+            let recommendation = "";
+
+            if (g <= 70) {
+                riskLevel = "TINGGI (GAWAT DARURAT)";
+                clinicalEvaluation = "Pasien mengalami Krisis Hipoglikemia Transdermal Akut. Respon tubuh menunjukkan penurunan glukosa cairan interstisial yang sangat cepat, menempatkan pasien pada risiko tinggi koma diabetik.";
+                recommendation = "Segera berikan karbohidrat sederhana cepat serap (seperti teh manis hangat, air gula, atau madu). Hindari aktivitas fisik berat. Rujuk ke fasilitas kesehatan sekunder jika tingkat kesadaran menurun.";
+            } else if (g > 180) {
+                riskLevel = "SEDANG - TINGGI";
+                clinicalEvaluation = "Pasien dalam kondisi Hiperglikemia. Konsentrasi glukosa transdermal tinggi yang dapat memicu dehidrasi seluler dan ketoasidosis jika tidak dikelola.";
+                recommendation = "Anjurkan konsumsi air putih bersih yang cukup. Kurangi konsumsi karbohidrat tinggi Indeks Glikemik. Rekonsiliasi obat oral antidiabetes atau koordinasikan dengan dokter puskesmas untuk penyesuaian dosis insulin.";
+            } else if (b <= 15) {
+                riskLevel = "RENDAH (PERINGATAN OPERASIONAL ALAT)";
+                clinicalEvaluation = "Kondisi fisik pasien stabil, namun perangkat Gluco-Watch mengalami penurunan daya kritis (<15%). Diperlukan intervensi pengisian daya segera agar pemantauan tidak terputus.";
+                recommendation = "Pasien disarankan melakukan pengisian daya matahari di area lapang atau memakai powerbank darurat pos kesehatan.";
+            } else {
+                clinicalEvaluation = "Seluruh parameter fisiologis pasien terpantau stabil dalam batas normal standar Kementerian Kesehatan Republik Indonesia.";
+                recommendation = "Lanjutkan program diet kearifan lokal rendah GI (sagu, jagung titi, ubi rebus). Lakukan pemantauan glukosa kontinu mandiri minimal 3 kali sehari via Gluco-Watch.";
+            }
+
+            // Membuka jendela baru khusus cetak agar lolos dari batasan frame browser
+            const reportWindow = window.open("", "_blank");
+            
+            // Layout cetak rekam medis resmi terenkripsi
+            const reportHTML = `
+            <!DOCTYPE html>
+            <html lang="id">
+            <head>
+                <meta charset="UTF-8">
+                <title>Laporan Rujukan POCT - ${name}</title>
+                <script src="https://cdn.tailwindcss.com"><` + `/script>
+                <style>
+                    @media print {
+                        body { background-color: #fff; color: #000; font-size: 12px; }
+                        .no-print { display: none !important; }
+                        .print-border { border: 1px solid #000 !important; }
+                    }
+                    body { font-family: 'Times New Roman', Times, serif; }
+                </style>
+            </head>
+            <body class="bg-slate-100 p-8 text-slate-900">
+                <div class="max-w-3xl mx-auto bg-white p-8 rounded-xl shadow-md border border-slate-300 print-border">
+                    
+                    <!-- Kop Surat Kemenkes RI Resmi -->
+                    <div class="flex justify-between items-center border-b-4 border-double border-slate-900 pb-4 mb-6">
+                        <div class="w-16 h-16 bg-slate-200 rounded-full flex items-center justify-center font-bold text-xs text-center border border-slate-400">LOGO HUSADA</div>
+                        <div class="text-center flex-grow px-4">
+                            <h1 class="text-lg font-bold uppercase tracking-wide">Kementerian Kesehatan Republik Indonesia</h1>
+                            <h2 class="text-sm font-semibold uppercase">Puskesmas Pembantu Terintegrasi Daerah 3T</h2>
+                            <p class="text-[11px] italic">Lokasi Pelayanan: ${location} | Sistem Pemantauan Gluco-Watch (GW-POCT)</p>
+                        </div>
+                        <div class="w-16 h-16 bg-slate-200 rounded-full flex items-center justify-center font-bold text-xs text-center border border-slate-400">GW-POCT NODE</div>
+                    </div>
+
+                    <!-- Judul Dokumen -->
+                    <div class="text-center mb-6">
+                        <h3 class="text-md font-bold underline uppercase">SURAT KETERANGAN KLINIS & REKAM MEDIS POCT</h3>
+                        <p class="text-xs font-mono">No. Dokumen: ${docId}</p>
+                    </div>
+
+                    <!-- Profil Pasien Grid -->
+                    <div class="grid grid-cols-2 gap-4 border border-slate-300 p-4 rounded-lg mb-6">
+                        <div>
+                            <p class="text-xs"><strong class="inline-block w-28">Nama Pasien</strong>: ${name}</p>
+                            <p class="text-xs"><strong class="inline-block w-28">ID Alat (UID)</strong>: GW-026-ALOR-3T</p>
+                            <p class="text-xs"><strong class="inline-block w-28">Metode Pemeriksaan</strong>: Reverse Iontophoresis</p>
+                        </div>
+                        <div>
+                            <p class="text-xs"><strong class="inline-block w-28">Wilayah Layanan</strong>: ${location}</p>
+                            <p class="text-xs"><strong class="inline-block w-28">Waktu Transmisi</strong>: ${timeStr}</p>
+                            <p class="text-xs"><strong class="inline-block w-28">Tingkat Risiko</strong>: <span class="font-bold underline">${riskLevel}</span></p>
+                        </div>
+                    </div>
+
+                    <!-- Nilai Hasil Biomarker Real-time -->
+                    <h4 class="text-xs font-bold uppercase tracking-wider mb-2 bg-slate-100 p-1.5 border-l-4 border-slate-800">1. Hasil Pengukuran Biomarker & Sensor Fusi</h4>
+                    <table class="w-full text-left text-xs border-collapse border border-slate-300 mb-6">
+                        <thead>
+                            <tr class="bg-slate-50">
+                                <th class="border border-slate-300 p-2">Parameter Medis</th>
+                                <th class="border border-slate-300 p-2">Nilai Pengukuran</th>
+                                <th class="border border-slate-300 p-2">Rentang Normal POCT</th>
+                                <th class="border border-slate-300 p-2">Status Klinis</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td class="border border-slate-300 p-2 font-semibold">Glukosa Transdermal (Enzymatic)</td>
+                                <td class="border border-slate-300 p-2 font-bold">${g} mg/dL</td>
+                                <td class="border border-slate-300 p-2">70 - 140 mg/dL</td>
+                                <td class="border border-slate-300 p-2">${g < 70 ? 'RENDAH (Kritis)' : g > 180 ? 'TINGGI (Kritis)' : 'Normal'}</td>
+                            </tr>
+                            <tr>
+                                <td class="border border-slate-300 p-2 font-semibold">Heart Rate (Detak Jantung)</td>
+                                <td class="border border-slate-300 p-2">${h} BPM</td>
+                                <td class="border border-slate-300 p-2">60 - 100 BPM</td>
+                                <td class="border border-slate-300 p-2">${h < 60 ? 'Bradikardia' : h > 100 ? 'Takikardia' : 'Normal'}</td>
+                            </tr>
+                            <tr>
+                                <td class="border border-slate-300 p-2 font-semibold">Laju Pernapasan (Resp. Rate)</td>
+                                <td class="border border-slate-300 p-2">${r} x/menit</td>
+                                <td class="border border-slate-300 p-2">12 - 20 x/menit</td>
+                                <td class="border border-slate-300 p-2">${r < 12 ? 'Bradipnea' : r > 20 ? 'Takipnea' : 'Normal'}</td>
+                            </tr>
+                            <tr>
+                                <td class="border border-slate-300 p-2 font-semibold">Saturasi Oksigen (SpO₂ Optik)</td>
+                                <td class="border border-slate-300 p-2 font-bold">${s}%</td>
+                                <td class="border border-slate-300 p-2">&ge; 95%</td>
+                                <td class="border border-slate-300 p-2">${s < 95 ? 'Hipoksia Kritis' : 'Optimal'}</td>
+                            </tr>
+                        </tbody>
+                    </table>
+
+                    <!-- Analisis & Rekomendasi Terapi -->
+                    <h4 class="text-xs font-bold uppercase tracking-wider mb-2 bg-slate-100 p-1.5 border-l-4 border-slate-800">2. Evaluasi Klinis Kecerdasan Buatan (Edge AI)</h4>
+                    <div class="border border-slate-300 p-4 rounded-lg mb-6 leading-relaxed">
+                        <p class="text-xs mb-3"><strong>Evaluasi Diagnostik:</strong> ${clinicalEvaluation}</p>
+                        <p class="text-xs"><strong>Tindakan Medis / Rekomendasi Diet 3T:</strong> ${recommendation}</p>
+                    </div>
+
+                    <!-- Bagian Tanda Tangan Resmi -->
+                    <div class="mt-12 grid grid-cols-2 text-center text-xs">
+                        <div>
+                            <p class="mb-16">Mengetahui,<br>Kader Kesehatan / Petugas Lapangan 3T</p>
+                            <p class="font-bold underline">_________________________</p>
+                            <p class="text-[10px] text-slate-500">NIP / ID Kader Lapangan</p>
+                        </div>
+                        <div>
+                            <p class="mb-16">Puskesmas Penerima Rujukan,<br>Dokter Penanggung Jawab POCT</p>
+                            <p class="font-bold underline">_________________________</p>
+                            <p class="text-[10px] text-slate-500">NIP Dokter / Penanggung Jawab</p>
+                        </div>
+                    </div>
+
+                    <!-- Tombol Cetak / Kontrol di Browser -->
+                    <div class="mt-8 text-center no-print">
+                        <button onclick="window.print()" class="px-6 py-2.5 bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs rounded-xl shadow transition-all">
+                            Cetak Laporan Medis (Print / Save PDF)
+                        </button>
+                        <button onclick="window.close()" class="ml-2 px-6 py-2.5 bg-slate-200 hover:bg-slate-300 text-slate-700 font-semibold text-xs rounded-xl shadow transition-all">
+                            Tutup
+                        </button>
+                    </div>
+
+                </div>
+            </body>
+            </html>
+            `;
+
+            reportWindow.document.write(reportHTML);
+            reportWindow.document.close();
+        }
+
+        // 3T Emergency Satellite SOS Transmission Simulation
+        function triggerSatelliteSos() {
+            satelliteTransmissionLog.innerHTML = `<span class="text-amber-400 animate-pulse font-mono">Enkripsi Paket... (AES-256)</span>`;
+            
+            setTimeout(() => {
+                satelliteTransmissionLog.innerHTML = `<span class="text-cyan-400 animate-pulse font-mono">Mencari Satelit LAPAN / Radio LoRa...</span>`;
+                
+                setTimeout(() => {
+                    const loc = patientLocInput.value;
+                    const name = patientNameInput.value.trim() || 'Titus';
+                    satelliteTransmissionLog.innerHTML = `<span class="text-emerald-400 font-bold font-mono">TERKIRIM! ✓ Ke Puskesmas Mitra di ${loc} via Satelit Perintis</span>`;
+                    
+                    showVisualAlert(`SINYAL DARURAT TERKIRIM!\n\nSistem berhasil mengirimkan koordinat dan telemetri medis pasien ${name} ke Puskesmas ${loc} tanpa koneksi internet seluler.`);
+                }, 1500);
+            }, 1000);
+        }
+
+        // Interactive Dietary Substitutions for 3T Diabetes
+        function pilihPanganLokal(tipe) {
+            const name = patientNameInput.value.trim() || 'Titus';
+            let title = "";
+            let desc = "";
+
+            if (tipe === 'sagu') {
+                title = "Sagu Bakar / Papeda Khasiat bagi Diabetes";
+                desc = `Sagu alami memiliki karbohidrat kompleks dengan pelepasan lambat (Low Glycemic Index). Sagu membantu mengontrol nafsu makan ${name} dan tidak memicu lonjakan glukosa mendadak seperti beras putih impor bantuan sosial. Takaran ideal: 150 gram per porsi makan besar dicampur kuah ikan segar tanpa pemanis buatan.`;
+            } else if (tipe === 'ubi') {
+                title = "Ubi Jalar Rebus Pangan Sehat Pegunungan Tengah";
+                desc = `Ubi jalar kaya serat larut, betakaroten, dan senyawa adiponektin yang membantu meningkatkan metabolisme sekresi insulin internal pada penderita DMT2. Direkomendasikan sebagai pengganti nasi putih instan. Takaran ideal: 1 buah ukuran sedang, direbus tanpa dikupas kulitnya guna mengamankan kandungan antioksidan serat tinggi.`;
+            } else if (tipe === 'jagung') {
+                title = "Jagung Titi Rebus Rendah Glikemik Khas Nusa Tenggara";
+                desc = `Jagung lokal non-hibrida khas NTT memiliki kadar amilosa yang tinggi. Karbohidrat ini tidak mudah dicerna sehingga memperlambat konversi menjadi glukosa darah transdermal pada sensor Gluco-Watch. Sangat cocok disajikan bersama sayur daun kelor kelapa parut tanpa penambahan garam gula tinggi.`;
+            } else if (tipe === 'tholo') {
+                title = "Kacang Tholo / Gude Super-Protein Ramah Pankreas";
+                desc = `Pangan lokal legum ini memiliki Indeks Glikemik yang sangat rendah (~31). Kaya akan magnesium yang terbukti meremajakan sel beta pankreas penderita diabetes mellitus tipe 2 di wilayah kepulauan terluar Indonesia. Takaran ideal: Setengah mangkok sayur rebus sebagai teman makan karbohidrat lokal utama.`;
+            }
+
+            foodAdvisorTitle.innerText = title;
+            foodAdvisorDesc.innerText = desc;
+        }
+
+        // Custom Visual Alert Box (No alert() used as per mandatory rules)
+        function showVisualAlert(msg) {
+            const alertBox = document.createElement('div');
+            alertBox.className = "fixed top-20 left-1/2 -translate-x-1/2 z-50 max-w-sm w-11/12 bg-slate-950/95 border-2 border-emerald-500 rounded-3xl p-6 shadow-2xl text-center glow-green transition-all duration-300";
+            alertBox.innerHTML = `
+                <div class="p-3 bg-emerald-500/15 text-emerald-400 rounded-2xl w-fit mx-auto mb-3">
+                    <i data-lucide="shield-alert" class="w-7 h-7"></i>
+                </div>
+                <h4 class="font-bold text-white text-sm mb-2 uppercase tracking-wide">Pemberitahuan Sistem 3T</h4>
+                <p class="text-xs text-slate-300 leading-relaxed mb-4">${msg.replace(/\n/g, '<br>')}</p>
+                <button onclick="this.parentElement.remove()" class="py-2 px-5 bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs rounded-xl transition-all shadow-md">
+                    Saya Mengerti
+                </button>
+            `;
+            document.body.appendChild(alertBox);
+            lucide.createIcons();
+        }
+
+        // Quick Preset handler
+        function presetKondisi(jenis) {
+            if (jenis === 'normal') {
+                simGlucose.value = 114;
+                simHR.value = 72;
+                simRR.value = 16;
+                simSpO2.value = 98;
+                simBattery.value = 88;
+            } else if (jenis === 'hipo') {
+                simGlucose.value = 60;
+                simHR.value = 85;
+                simRR.value = 19;
+                simSpO2.value = 93;
+                simBattery.value = 75;
+            } else if (jenis === 'low-bat') {
+                simGlucose.value = 114;
+                simHR.value = 72;
+                simRR.value = 16;
+                simSpO2.value = 98;
+                simBattery.value = 12; // Memicu kondisi alarm daya menurun
+            }
+            updateMetrics();
+        }
+    </script>
+</body>
+</html>
