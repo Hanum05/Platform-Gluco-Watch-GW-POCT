@@ -143,7 +143,8 @@
                 </div>
 
                 <!-- Smartwatch Body -->
-                <div id="watch-body" class="relative w-64 h-64 sm:w-72 sm:h-72 bg-gradient-to-br from-slate-800 to-black rounded-[4rem] p-4 shadow-2xl border-4 border-slate-700/80 flex items-center justify-center glow-blue pulse-soft transition-all duration-500">
+                <!-- Menyesuaikan ukuran jam dan margin atas-bawah yang lebih besar (mt-16 mb-14) agar tali (strap) tidak menabrak teks -->
+                <div id="watch-body" class="relative w-64 h-64 sm:w-[19rem] sm:h-[19rem] mt-16 mb-14 mx-auto bg-gradient-to-br from-slate-800 to-black rounded-[4rem] p-4 shadow-2xl border-4 border-slate-700/80 flex items-center justify-center glow-blue transition-all duration-500">
                     
                     <!-- Watch Strap Top -->
                     <div class="absolute -top-12 left-1/2 -translate-x-1/2 w-32 h-12 bg-gradient-to-b from-slate-900 to-slate-800 rounded-t-xl opacity-80 border-t border-slate-700"></div>
@@ -151,8 +152,12 @@
                     <div class="absolute -bottom-12 left-1/2 -translate-x-1/2 w-32 h-12 bg-gradient-to-t from-slate-900 to-slate-800 rounded-b-xl opacity-80 border-b border-slate-700"></div>
 
                     <!-- Watch Screen -->
-                    <div id="watch-screen" class="w-full h-full bg-slate-950 rounded-[3rem] p-5 flex flex-col justify-between relative overflow-hidden glass-watch border border-slate-800 transition-colors duration-500">
+                    <div id="watch-screen" class="w-full h-full bg-slate-950 rounded-[3rem] p-4 sm:p-5 flex flex-col justify-between relative overflow-hidden glass-watch border border-slate-800 transition-colors duration-500">
                         
+                        <!-- Animasi Scanner Line (Awalnya tersembunyi) -->
+                        <div id="scanner-line" class="absolute top-0 left-0 w-full h-1 bg-emerald-400 shadow-[0_0_15px_#34d399] z-50 opacity-0 pointer-events-none"></div>
+                        <div id="scanner-overlay" class="absolute inset-0 bg-emerald-500/10 z-40 opacity-0 pointer-events-none transition-opacity duration-300"></div>
+
                         <!-- Watch Top Info -->
                         <div class="flex justify-between items-center text-[10px] text-cloud-300 font-medium z-10">
                             <span id="watch-time">14:43 WITA</span>
@@ -182,23 +187,30 @@
                         <div class="grid grid-cols-3 gap-1 pt-2 border-t border-slate-800/60 text-center z-10">
                             <div class="flex flex-col items-center">
                                 <i data-lucide="heart" class="w-3.5 h-3.5 text-red-400 animate-pulse fill-red-400/20"></i>
-                                <span id="watch-hr" class="text-[11px] font-bold text-white mt-0.5">72</span>
-                                <span class="text-[7px] text-slate-400 uppercase">HR (BPM)</span>
+                                <span id="watch-hr" class="text-[11px] sm:text-xs font-bold text-white mt-0.5">72</span>
+                                <span class="text-[7px] text-slate-400 uppercase">HR</span>
                             </div>
                             <div class="flex flex-col items-center border-x border-slate-800/60">
                                 <i data-lucide="wind" class="w-3.5 h-3.5 text-cyan-400"></i>
-                                <span id="watch-rr" class="text-[11px] font-bold text-white mt-0.5">16</span>
-                                <span class="text-[7px] text-slate-400 uppercase">RR (x/m)</span>
+                                <span id="watch-rr" class="text-[11px] sm:text-xs font-bold text-white mt-0.5">16</span>
+                                <span class="text-[7px] text-slate-400 uppercase">RR</span>
                             </div>
                             <div class="flex flex-col items-center">
                                 <i data-lucide="droplet" class="w-3.5 h-3.5 text-sky-400"></i>
-                                <span id="watch-spo2" class="text-[11px] font-bold text-white mt-0.5">98%</span>
+                                <span id="watch-spo2" class="text-[11px] sm:text-xs font-bold text-white mt-0.5">98%</span>
                                 <span class="text-[7px] text-slate-400 uppercase">SpO₂</span>
                             </div>
                         </div>
 
                     </div>
                 </div>
+
+                <!-- TOMBOL SIMULASI SCANNING REAL-TIME -->
+                <button onclick="triggerScanning()" id="btn-scan" class="mt-2 py-2 px-6 bg-gradient-to-r from-emerald-600 to-emerald-800 hover:from-emerald-500 hover:to-emerald-700 text-white text-xs font-bold rounded-full flex items-center justify-center gap-2 shadow-lg glow-green transition-all w-full sm:w-auto relative overflow-hidden group">
+                    <span class="absolute w-0 h-0 transition-all duration-500 ease-out bg-white rounded-full group-hover:w-56 group-hover:h-56 opacity-10"></span>
+                    <i data-lucide="scan-line" class="w-4 h-4 animate-pulse"></i>
+                    <span>Mulai Pemindaian Biometrik (Demo)</span>
+                </button>
 
                 <!-- REAL-TIME MICROSCOPIC SENSING VISUALIZER (CANVAS) -->
                 <div class="w-full mt-4 bg-slate-950/90 rounded-2xl p-3.5 border border-slate-800 shadow-inner">
@@ -658,6 +670,10 @@
         // Initialize Lucide Icons
         lucide.createIcons();
 
+        // Variabel Status Scanning
+        let isScanning = false;
+        let scannerInterval;
+
         // Initialize App
         window.onload = function() {
             // Setup Chart.js
@@ -746,7 +762,100 @@
 
             // Execute first update
             updateMetrics();
+            
+            // Atur waktu jam tangan
+            updateWatchTime();
+            setInterval(updateWatchTime, 60000); // Update setiap menit
         };
+
+        // Fungsi untuk mengupdate jam digital di smartwatch
+        function updateWatchTime() {
+            const now = new Date();
+            let hours = now.getHours().toString().padStart(2, '0');
+            let minutes = now.getMinutes().toString().padStart(2, '0');
+            document.getElementById('watch-time').innerText = `${hours}:${minutes} WITA`;
+        }
+
+        // FUNGSI ANIMASI SCANNING REAL-TIME (TOMBOL DEMO)
+        function triggerScanning() {
+            if (isScanning) return; // Mencegah double click
+
+            isScanning = true;
+            const btnScan = document.getElementById('btn-scan');
+            const scannerLine = document.getElementById('scanner-line');
+            const scannerOverlay = document.getElementById('scanner-overlay');
+            const targetGlucose = parseInt(simGlucose.value);
+            const targetHR = parseInt(simHR.value);
+            const targetRR = parseInt(simRR.value);
+            const targetSpO2 = parseInt(simSpO2.value);
+
+            // Ubah tampilan tombol
+            btnScan.innerHTML = `<i data-lucide="loader-2" class="w-4 h-4 animate-spin text-amber-300"></i><span class="text-amber-300">Memproses Sinyal Iontophoresis...</span>`;
+            btnScan.classList.remove('from-emerald-600', 'to-emerald-800', 'hover:from-emerald-500', 'hover:to-emerald-700', 'glow-green');
+            btnScan.classList.add('bg-slate-800', 'border', 'border-slate-600', 'cursor-not-allowed');
+            lucide.createIcons();
+
+            // Aktifkan visual scanner di smartwatch
+            scannerLine.style.opacity = '1';
+            scannerOverlay.style.opacity = '1';
+            
+            // Animasi pergerakan garis scanner naik turun
+            let pos = 0;
+            let direction = 1;
+            const screenHeight = document.getElementById('watch-screen').offsetHeight;
+            
+            const scanAnim = setInterval(() => {
+                pos += 5 * direction;
+                if (pos > screenHeight - 5) direction = -1;
+                if (pos < 0) direction = 1;
+                scannerLine.style.top = `${pos}px`;
+            }, 20);
+
+            // Animasi angka acak (mengacak angka sebelum final)
+            scannerInterval = setInterval(() => {
+                watchGlucose.innerText = Math.floor(Math.random() * (200 - 50 + 1)) + 50;
+                watchHR.innerText = Math.floor(Math.random() * (120 - 60 + 1)) + 60;
+                watchRR.innerText = Math.floor(Math.random() * (25 - 12 + 1)) + 12;
+                watchSpO2.innerText = Math.floor(Math.random() * (100 - 90 + 1)) + 90 + "%";
+                watchStatusPill.innerText = "MENGANALISA...";
+                watchStatusPill.className = "inline-block mt-1 px-2.5 py-0.5 border text-[9px] font-bold rounded-full bg-slate-800 text-slate-300 border-slate-600 animate-pulse";
+            }, 100); // Ganti angka setiap 100ms
+
+            // Mainkan suara scanning jika audio aktif
+            if (isAudioActive && audioCtx) {
+                 playTone(1200, 0.1, 0.05);
+                 setTimeout(() => { if(isScanning && isAudioActive) playTone(1200, 0.1, 0.05); }, 500);
+                 setTimeout(() => { if(isScanning && isAudioActive) playTone(1200, 0.1, 0.05); }, 1000);
+                 setTimeout(() => { if(isScanning && isAudioActive) playTone(1200, 0.1, 0.05); }, 1500);
+            }
+
+            // Hentikan scanning setelah 2.5 detik (2500ms)
+            setTimeout(() => {
+                clearInterval(scanAnim);
+                clearInterval(scannerInterval);
+                isScanning = false;
+
+                // Sembunyikan efek scanner
+                scannerLine.style.opacity = '0';
+                scannerOverlay.style.opacity = '0';
+
+                // Kembalikan tombol ke bentuk semula
+                btnScan.innerHTML = `<i data-lucide="scan-line" class="w-4 h-4 animate-pulse"></i><span>Mulai Pemindaian Biometrik (Demo)</span>`;
+                btnScan.classList.remove('bg-slate-800', 'border', 'border-slate-600', 'cursor-not-allowed');
+                btnScan.classList.add('from-emerald-600', 'to-emerald-800', 'hover:from-emerald-500', 'hover:to-emerald-700', 'glow-green');
+                lucide.createIcons();
+
+                // Mainkan suara sukses (Bip tinggi)
+                if (isAudioActive && audioCtx) {
+                    playTone(2000, 0.2, 0.1);
+                    setTimeout(() => playTone(2500, 0.3, 0.1), 200);
+                }
+
+                // Jalankan fungsi update normal untuk menetapkan nilai dan status final
+                updateMetrics();
+
+            }, 2500);
+        }
 
         // Initialize Web Audio API safely upon user interaction
         async function initAudioContext() {
@@ -1219,7 +1328,15 @@
             telemetryString.innerText = compressString;
             telemetryBytes.innerText = `${compressString.length} Karakter`;
 
-            evaluateWatchClinicalStatus(valG, valH, valR, valS, valBat);
+            // Jangan update tampilan UI jam jika sedang dalam mode scanning acak
+            if (!isScanning) {
+                // Update nilai di UI jam
+                watchGlucose.innerText = valG;
+                watchHR.innerText = valH;
+                watchRR.innerText = valR;
+                watchSpO2.innerText = valS + "%";
+                evaluateWatchClinicalStatus(valG, valH, valR, valS, valBat);
+            }
         }
 
         // Diagnostic Intelligence & Audio Alert Handler
@@ -1276,7 +1393,9 @@
 
             watchStatusPill.innerText = glucoseStatus;
             watchStatusPill.className = `inline-block mt-1 px-2.5 py-0.5 border text-[9px] font-bold rounded-full ${watchClass}`;
-            watchBody.className = `relative w-64 h-64 sm:w-72 sm:h-72 bg-gradient-to-br from-slate-800 to-black rounded-[4rem] p-4 shadow-2xl border-4 ${watchBodyBorderClass} flex items-center justify-center pulse-soft transition-all duration-500`;
+            
+            // PASTIKAN margin (mt-16 mb-14) dan ukuran tetap dipertahankan saat class di-overwrite oleh JS
+            watchBody.className = `relative w-64 h-64 sm:w-[19rem] sm:h-[19rem] mt-16 mb-14 mx-auto bg-gradient-to-br from-slate-800 to-black rounded-[4rem] p-4 shadow-2xl border-4 ${watchBodyBorderClass} flex items-center justify-center pulse-soft transition-all duration-500`;
 
             // 2. Evaluate Clinical Support Cards
             // Heart Rate
